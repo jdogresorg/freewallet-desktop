@@ -186,7 +186,7 @@ function signTx(net='mainnet', source, path, unsignedTx, callback){
 // @signedTx = Signed Transaction in hex format
 // @callback = Callback function
 function broadcastTx(network, signedTx, callback){
-    var net  = (network=='testnet') ? 'BTCTEST' : 'BTC',
+    var net  = (network=='testnet') ? 'test3' : 'main',
         host = (network=='testnet') ? 'testnet.tokenscan.io' : 'tokenscan.io';
     // First try to broadcast using the TokenScan API
     $.ajax({
@@ -205,18 +205,15 @@ function broadcastTx(network, signedTx, callback){
                 if(txid)
                     console.log('Broadcasted transaction hash=',txid);
             } else {
-                // If the request to TokenScan API failed, fallback to chain.so API
+                // If the request to TokenScan API failed, fallback to blockcypher API
                 $.ajax({
                     type: "POST",
-                    url: 'https://chain.so/api/v2/send_tx/' + net,
-                    data: { 
-                        tx_hex: signedTx 
-                    },
-                    dataType: 'json',
+                    url: 'https://api.blockcypher.com/v1/btc/' + net + '/txs/push',
+                    data: JSON.stringify({ tx: signedTx }),
                     complete: function(o){
                         // console.log('o=',o);
-                        if(o.responseJSON.data && o.responseJSON.data.txid){
-                            var txid = o.responseJSON.data.txid;
+                        if(o && o.responseJSON && o.responseJSON.tx && o.responseJSON.tx.hash){
+                            var txid = o.responseJSON.tx.hash;
                             if(callback)
                                 callback(txid);
                             if(txid)

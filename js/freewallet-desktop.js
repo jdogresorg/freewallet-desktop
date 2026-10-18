@@ -1255,10 +1255,14 @@ function getBTCBalance(address, source, callback){
         });
     // Chain.so
     } else if(source=='chain.so'){
-        var net = (FW.WALLET_NETWORK==2) ? 'BTCTEST' : 'BTC';
-        $.getJSON('https://chain.so/api/v2/get_address_balance/' + net + '/' + addr, function( o ){
+        // SoChain's BTCTEST is Bitcoin testnet4, so testnet3 lookups stay on the other sources
+        if(FW.WALLET_NETWORK==2){
+            callback(bal);
+            return;
+        }
+        $.getJSON('https://sochain.com/api/v3/balance/BTC/' + addr, function( o ){
             if(o.status=='success')
-                bal = (parseFloat(o.data.confirmed_balance) + parseFloat(o.data.unconfirmed_balance)) * 100000000;
+                bal = (parseFloat(o.data.confirmed) + parseFloat(o.data.unconfirmed)) * 100000000;
         }).always(function(){
             callback(bal);
         });
@@ -1449,34 +1453,27 @@ function getBTCHistory(address, source, callback){
             callback(data);
         });
     }
-    // Chain.so - uses FIFO and requires multiple calls, so not really helpful, but useful as a last resort
+    // SoChain (formerly Chain.so) - Last 10 transactions
     if(source=='chain.so'){
-        var net = (FW.WALLET_NETWORK==2) ? 'BTCTEST' : 'BTC';
-        $.getJSON('https://chain.so/api/v2/get_tx_received/' + net + '/' + addr, function( o ){
+        // SoChain's BTCTEST is Bitcoin testnet4, so testnet3 lookups stay on the other sources
+        if(FW.WALLET_NETWORK==2){
+            callback(data);
+            return;
+        }
+        $.getJSON('https://sochain.com/api/v3/transactions/BTC/' + addr, function( o ){
             if(o.status=='success'){
                 data = [];
-                o.data.txs.forEach(function(tx){
+                o.data.transactions.forEach(function(tx){
+                    // balance_change is what the address received less what it sent
                     data.push({
-                        hash: tx.txid,
+                        hash: tx.hash,
                         timestamp: tx.time,
-                        quantity: tx.value
-                    });                    
+                        quantity: tx.balance_change
+                    });
                 });
             }
         }).always(function(){
-            $.getJSON('https://chain.so/api/v2/get_tx_spent/' + net + '/' + addr, function( o ){
-                if(o.status=='success'){
-                    o.data.txs.forEach(function(tx){
-                        data.push({
-                            hash: tx.txid,
-                            timestamp: tx.time,
-                            quantity: '-' + tx.value
-                        });                    
-                    });
-                }
-            }).always(function(){
-                callback(data);
-            });
+            callback(data);
         });
     }
 }
