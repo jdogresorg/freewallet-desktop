@@ -22,6 +22,33 @@ function loadFunction(file, name, sandbox = {}) {
     return sandbox[name];
 }
 
+test('HTML attribute escaping neutralizes markup and quoted attributes', () => {
+    const escapeHtmlAttribute = loadFunction('js/util.generic.js', 'escapeHtmlAttribute');
+
+    assert.equal(
+        escapeHtmlAttribute('<img name="implementation" onerror=\'alert(1)\'>&'),
+        '&lt;img name=&quot;implementation&quot; onerror=&#39;alert(1)&#39;&gt;&amp;'
+    );
+    assert.equal(escapeHtmlAttribute(null), 'null');
+});
+
+test('Bootstrap tooltips never enable HTML rendering', () => {
+    const files = ['index.html', 'js/freewallet-desktop.js'];
+    const pending = [path.join(root, 'html')];
+    while(pending.length) {
+        const directory = pending.pop();
+        for(const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+            const file = path.join(directory, entry.name);
+            if(entry.isDirectory()) pending.push(file);
+            if(entry.isFile() && entry.name.endsWith('.html')) files.push(path.relative(root, file));
+        }
+    }
+    for(const file of files) {
+        const source = fs.readFileSync(path.join(root, file), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+        assert.doesNotMatch(source, /html\s*:\s*true/, file);
+    }
+});
+
 test('network cache refresh rejects malformed and future timestamps', () => {
     const shouldRefresh = loadFunction('js/freewallet-desktop.js', 'shouldRefreshNetworkInfo');
     const now = 2_000_000;

@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@bitcoinerlab/secp256k1": "1.2.0",
-    "bitcoinjs-lib": "6.1.7",
+    "bitcoinjs-lib": "6.1.8",
     "buffer": "6.0.3",
     "ecpair": "2.1.0"
   },
