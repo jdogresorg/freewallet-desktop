@@ -1,0 +1,21 @@
+{
+  "oldVersion": "3.1.9-1",
+  "newVersion": "4.2.0",
+  "passphrase": "FreeWallet compatibility test passphrase",
+  "cases": [
+    {
+      "name": "ascii",
+      "plaintext": "FreeWallet final release 2.1.0",
+      "oldCiphertext": "U2FsdGVkX1/SHYlkxE/2j+aD6WnijpoTho15ofjjrZBTF1FhSpgcQClLY/0Dqo7k",
+      "newCiphertext": "U2FsdGVkX1/IhPigqvc3zz0R9RiDIKhPa/qLVhguokVHYIqzMhAhXUuWScMusw9m",
+      "oldDecryptionOfNew": "FreeWallet final release 2.1.0"
+    },
+    {
+      "name": "utf8",
+      "plaintext": "PartyWallet migration: café, 東京, ₿",
+      "oldCiphertext": "U2FsdGVkX1+V/xdHUp+KXJYNIprOXm93a3D0HwCECQUI+aVoTM5I3HljWdNq9AtU0TDydrnZ5gcn5Fbez1esSQ==",
+      "newCiphertext": "U2FsdGVkX1+hzKrJ251rbXA6Dc0yIpWvYjh+uiKDEGjJ/kSN7fRtBjQnbC892EYwstdyLLN0kg5lxmiHYgaMeQ==",
+      "oldDecryptionOfNew": "PartyWallet migration: café, 東京, ₿"
+    }
+  ]
+}

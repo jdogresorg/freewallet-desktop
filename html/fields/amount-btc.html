@@ -42,6 +42,10 @@ $(document).ready(function(){
     if(type=='dispenser-buy'){
         $('#btc-amount').val(FW.DIALOG_DATA.satoshirate);
     }
+    if(type=='dispenser'){
+        $('#btc-amount-value-wrapper').hide();
+        $('#btc-amount').css('width', '100%');
+    }
 
     // Wait a brief moment to allow things to initialize
     setTimeout(function(){

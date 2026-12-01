@@ -1,0 +1,411 @@
+{
+  "wallet": "dogewallet",
+  "note": "Frozen offline fixtures. Fake prevouts; nothing here exists on any network. Key material lives only in test-keys.json.",
+  "generatedAt": "2026-11-30T23:06:49.873Z",
+  "expected": {
+    "hdP2pkhMainnet": [
+      "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "DKKuejXdVud1sTLaoYzjJ7i9kkmRcYfpEV",
+      "DUEgPpQJEwQbHTXj9kgPDrECdoa7dtLQsd",
+      "D5GBjvnELV4N7jxQJTqTBC34pZwDtbwx6h",
+      "DSxDtg2NFhqJcpEnWeXjgbvJJ1hVFnJHkK",
+      "DCXaM1KMyF1eUn63GKV8zQDhdUggvyJfvc",
+      "DBenY1bmeZB1Py8jNTcZy2syAVbjVvxrU7",
+      "DKjSb6ReuVxjVsMAdoSL96aKm3xrbx1o3z",
+      "DTRgEyimu8KBEEGSC3DqX229KRWG6wyZeo",
+      "DL8KDKkS9H5zv2edoGvQkmvcn7594pWdxZ"
+    ],
+    "hdP2pkhTestnet": [
+      "ngA3btDVdK1RHrvLzSnmy67AUKVnh4wEu8",
+      "niNyNkGYRt5jkRumqNeBYXJSzd9ib5P6AV",
+      "nsHk7q9DAusKAS6vBaKqUFpVsfxQepWBtL",
+      "nUKFTwX9GTX5ziXbLHUuRbdN4SKWyFi7BB",
+      "nr1HcgmHBgJ2VnoyYUBBw1WbXt5nJRPnRh",
+      "nbae524GuDUNMkfEJ98bEoozsM4z1wF92M",
+      "nahrG2LgaXdjGwhvQHG2DSUGQMz2Tg5cYg",
+      "ninWK7AZqURTNqvMfd5nPWAczvM9eq6yTZ",
+      "nrUjxzTgq6mu7CqdDrsHmRcSZHtZ6LNxsW",
+      "njBNwLVM5FYio1Dpq6Zs1BWv1yTS8C2EPK"
+    ],
+    "imported": {
+      "c": "DPSPp1rXs4rRrN9XWeddCa9hjYWVFkAHC8",
+      "u": "DBVpBLUwYqG1UGJtGiZQkQ8ydphdDtaiMB"
+    }
+  },
+  "prevTxs": {
+    "188940ab7723b17c778999cc0b632ec01e21a32118c3972e2cd540a8b6b9da34": "010000000115ef4f869c21c4eee373ece601a371a715baa80922bb07aa1c7ad668617a999b0000000000ffffffff0100e40b54020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "b70dc502abb53a2b9ef2b9ad93f01e54ac1abd617b808c6c8184b66a73b87da9": "0100000001f4681753dee9666f21549aabfd08f9187b28ea9319ac86a70412e7b3831d0e7d0000000000ffffffff0100e40b54020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "5d764858b3bb546289f7ab07ed04e77f824ae94648842d10395e0b343bd69a16": "010000000128cccbcb25ae3ad3400d94904bd95c391a9b65a5a1c33829e14660d901d9ff9d0000000000ffffffff0100e40b54020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "eb668c072e02e782217396d80392d1a40a1b7ea4e5da821e3238c4474cfc8ecd": "01000000014230711804c03dade51e3debc5542d7cb5629d21b54e515857c97c585cec37f20000000000ffffffff0100e40b54020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "6afe3b99c9806670b46c09378a2fcb603f34480364e387cdfd32780e85708d2f": "010000000198586732d048bbd1ff15373b7e36d178e07de0059c9895785b49f8dff35dd9260000000000ffffffff0100e40b54020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "dfa5840e87154b75da52a9820e53fa82954d426c47782e8fa2abc5676f4064c2": "01000000019d1e8f5ec214b8741fba2cf2577275babed08c43924fb2804529a9f1950897390000000000ffffffff0100e40b54020000001976a914a010a3c000dec29fea10ab852dd2ba7f0e725fd088ac00000000",
+    "a9c670b089650e499a521ef2ba944753646b2d1afb9c21b22ea3dbb769870677": "0100000001e26257a77e3b3b59a9e75138420d23a3e10501af5312e79d0955ee93e3075a9f0000000000ffffffff0100e40b54020000001976a914c8b7c0ccdc81a5cc96239994a703b2e464f317cf88ac00000000",
+    "0e04d3dea67ca678af32c62a17be783ccdc815032243c60f9bc48502c1608e28": "0100000001cb6a13e6050f4d4dc5d3090b527e37d7eb4cc52b3a15b6cc8c3545bad21fae910000000000ffffffff0100e40b54020000001976a91445bbd5292a3b97b8b59dec483bfaa8ed9ffd434388ac00000000",
+    "e24dc00ef077f35a8a013cb9d007c820f0636330587edcc856ca270472978cd3": "0100000001a03da0597ed89de87789d1b7c320c920b75b1a44b060a3eac846f498b5ccb8a40000000000ffffffff0100e40b54020000004751210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f52ae00000000",
+    "53e90a2a2a1273ca2371820a4b540d63cc066cafd90b23125c53b1db6a9c3864": "010000000111b691a2a712a04f4bea075e22810fda3451f885567be4acdb6e4e244d2e3ba00000000000ffffffff0100e40b54020000004751210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b52ae00000000",
+    "194062a841625da0e67f2f768a7c777b1e20bd40000d98d896008220aed4c461": "0100000001df09f7ffa00305e3fd5cd21c22da6d7b7ae195dec7da2283192db131ab1e8ca30000000000ffffffff0100e40b54020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "d284cf9ca0376edd5e41286826eb727345ee962b0349c530e25445ff58b72721": "0100000001a29d6a357f7ed3d513283eddfe3e96a8d78124d1f7d6c817c343588a1451e37d0000000000ffffffff0100e40b54020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "b84d898c1204c0181fc87bd2d7616a34a5f25ca4988a89ca20772435d7709417": "010000000114f8c2a3f7ddf303886b98e1c9151f2ee17f2a43e804ea7618639463f9c84c4a0000000000ffffffff0100e40b540200000017a91447c64eebd798a9e891a1da79f8ac46634445eb868700000000"
+  },
+  "utxos": {
+    "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd": [
+      {
+        "txid": "188940ab7723b17c778999cc0b632ec01e21a32118c3972e2cd540a8b6b9da34",
+        "vout": 0,
+        "value": 10000000000
+      },
+      {
+        "txid": "b70dc502abb53a2b9ef2b9ad93f01e54ac1abd617b808c6c8184b66a73b87da9",
+        "vout": 0,
+        "value": 10000000000
+      },
+      {
+        "txid": "5d764858b3bb546289f7ab07ed04e77f824ae94648842d10395e0b343bd69a16",
+        "vout": 0,
+        "value": 10000000000
+      },
+      {
+        "txid": "eb668c072e02e782217396d80392d1a40a1b7ea4e5da821e3238c4474cfc8ecd",
+        "vout": 0,
+        "value": 10000000000
+      },
+      {
+        "txid": "6afe3b99c9806670b46c09378a2fcb603f34480364e387cdfd32780e85708d2f",
+        "vout": 0,
+        "value": 10000000000
+      },
+      {
+        "txid": "e24dc00ef077f35a8a013cb9d007c820f0636330587edcc856ca270472978cd3",
+        "vout": 0,
+        "value": 10000000000
+      },
+      {
+        "txid": "53e90a2a2a1273ca2371820a4b540d63cc066cafd90b23125c53b1db6a9c3864",
+        "vout": 0,
+        "value": 10000000000
+      },
+      {
+        "txid": "d284cf9ca0376edd5e41286826eb727345ee962b0349c530e25445ff58b72721",
+        "vout": 0,
+        "value": 10000000000
+      }
+    ],
+    "DKjSb6ReuVxjVsMAdoSL96aKm3xrbx1o3z": [
+      {
+        "txid": "dfa5840e87154b75da52a9820e53fa82954d426c47782e8fa2abc5676f4064c2",
+        "vout": 0,
+        "value": 10000000000
+      }
+    ],
+    "DPSPp1rXs4rRrN9XWeddCa9hjYWVFkAHC8": [
+      {
+        "txid": "a9c670b089650e499a521ef2ba944753646b2d1afb9c21b22ea3dbb769870677",
+        "vout": 0,
+        "value": 10000000000
+      }
+    ],
+    "DBVpBLUwYqG1UGJtGiZQkQ8ydphdDtaiMB": [
+      {
+        "txid": "0e04d3dea67ca678af32c62a17be783ccdc815032243c60f9bc48502c1608e28",
+        "vout": 0,
+        "value": 10000000000
+      }
+    ],
+    "ngA3btDVdK1RHrvLzSnmy67AUKVnh4wEu8": [
+      {
+        "txid": "194062a841625da0e67f2f768a7c777b1e20bd40000d98d896008220aed4c461",
+        "vout": 0,
+        "value": 10000000000
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "dogewallet-p2pkh-hd0-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "010000000134dab9b6a840d52c2e97c31821a3211ec02e630bcc9989777cb12377ab408918000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088acffffffff0200f2052a010000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0aff629010000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "188940ab7723b17c778999cc0b632ec01e21a32118c3972e2cd540a8b6b9da34",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-p2pkh-hd0-party-opreturn",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "0100000001a97db8736ab684816c8c807b61bd1aac541ef093adb9f29e2b3ab5ab02c50db7000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088acffffffff0300e1f505000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac00000000000000001e6a1c4841524e455353302f02a9ec83ad4dd4fde2db581a455e487f518945c0c0064e020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "b70dc502abb53a2b9ef2b9ad93f01e54ac1abd617b808c6c8184b66a73b87da9",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-p2pkh-hd0-party-multisig-data",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "0100000001169ad63b340b5e39102d844846e94a827fe704ed07abf7896254bbb35848765d000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088acffffffff0300e1f505000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac00e1f5050000000069512102bb98cf1ab7d5ebfcb00a1c15f88b1faa221101f3b85e238107b8c591db3994f1210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b53aec0df1048020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "5d764858b3bb546289f7ab07ed04e77f824ae94648842d10395e0b343bd69a16",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-p2pkh-hd0-two-inputs",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "0100000002cd8efc4c47c438321e82dae5a47e1b0aa4d19203d896732182e7022e078c66eb000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088acffffffff2f8d70850e7832fdcd87e3640348343f60cb2f8a37096cb4706680c9993bfe6a000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088acffffffff0200e40b54020000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0a1fc53020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "eb668c072e02e782217396d80392d1a40a1b7ea4e5da821e3238c4474cfc8ecd",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        },
+        {
+          "txid": "6afe3b99c9806670b46c09378a2fcb603f34480364e387cdfd32780e85708d2f",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-p2pkh-hd7-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DKjSb6ReuVxjVsMAdoSL96aKm3xrbx1o3z",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "0100000001c264406f67c5aba28f2e78476c424d9582fa530e82a952da754b15870e84a5df000000001976a914a010a3c000dec29fea10ab852dd2ba7f0e725fd088acffffffff0200f2052a010000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0aff629010000001976a914a010a3c000dec29fea10ab852dd2ba7f0e725fd088ac00000000",
+      "inputs": [
+        {
+          "txid": "dfa5840e87154b75da52a9820e53fa82954d426c47782e8fa2abc5676f4064c2",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914a010a3c000dec29fea10ab852dd2ba7f0e725fd088ac",
+          "type": "p2pkh",
+          "pubkey": "03643ab7a8e612eaee9020fa59daa2ce5f6a18ed77e5cd2ff0f3912b644fa8668f"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-p2pkh-wif-compressed-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DPSPp1rXs4rRrN9XWeddCa9hjYWVFkAHC8",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "010000000177068769b7dba32eb2219cfb1a2d6b64534794baf21e529a490e6589b070c6a9000000001976a914c8b7c0ccdc81a5cc96239994a703b2e464f317cf88acffffffff0200f2052a010000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0aff629010000001976a914c8b7c0ccdc81a5cc96239994a703b2e464f317cf88ac00000000",
+      "inputs": [
+        {
+          "txid": "a9c670b089650e499a521ef2ba944753646b2d1afb9c21b22ea3dbb769870677",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914c8b7c0ccdc81a5cc96239994a703b2e464f317cf88ac",
+          "type": "p2pkh",
+          "pubkey": "02650e5a0d4ed324efb0d9dbf525cb417b8780f058db3fe8d16aaf07ce5a7f4515"
+        }
+      ],
+      "donation": false,
+      "signer": "import-c"
+    },
+    {
+      "id": "dogewallet-p2pkh-wif-uncompressed-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DBVpBLUwYqG1UGJtGiZQkQ8ydphdDtaiMB",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "0100000001288e60c10285c49b0fc643220315c8cd3c78be172ac632af78a67ca6ded3040e000000001976a91445bbd5292a3b97b8b59dec483bfaa8ed9ffd434388acffffffff0200f2052a010000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0aff629010000001976a91445bbd5292a3b97b8b59dec483bfaa8ed9ffd434388ac00000000",
+      "inputs": [
+        {
+          "txid": "0e04d3dea67ca678af32c62a17be783ccdc815032243c60f9bc48502c1608e28",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a91445bbd5292a3b97b8b59dec483bfaa8ed9ffd434388ac",
+          "type": "p2pkh",
+          "pubkey": "04e93c3ec5f851941efbb4dcdff25d0be3a7f54fb05aab01cacd4057f80e926ea0baaf998a5a00e6b172e133491b8cb26a2d1f9996a109239dbe793ba9bb540193"
+        }
+      ],
+      "donation": false,
+      "signer": "import-u"
+    },
+    {
+      "id": "dogewallet-bare-multisig-unsorted-input-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "0100000001d38c97720427ca56c8dc7e58306363f020c807d0b93c018a5af377f00ec04de2000000004751210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f52aeffffffff0200f2052a010000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0aff629010000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "e24dc00ef077f35a8a013cb9d007c820f0636330587edcc856ca270472978cd3",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "51210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f52ae",
+          "type": "bare-multisig",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-bare-multisig-sorted-input-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "010000000164389c6adbb1535c12230bd9af6c06cc630d544b0a827123ca73122a2a0ae953000000004751210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b52aeffffffff0200f2052a010000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0aff629010000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "53e90a2a2a1273ca2371820a4b540d63cc066cafd90b23125c53b1db6a9c3864",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "51210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b52ae",
+          "type": "bare-multisig",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-testnet-p2pkh-hd0-send",
+      "fn": "signTransaction",
+      "network": "testnet",
+      "source": "ngA3btDVdK1RHrvLzSnmy67AUKVnh4wEu8",
+      "destination": [
+        "nZgi2k1iNZ27xnd4yvXV9NRLT79Bg8HR32"
+      ],
+      "unsignedHex": "010000000161c4d4ae20820096d8980d0040bd201e7b777c8a762f7fe6a05d6241a8624019000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088acffffffff0200f2052a010000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0aff629010000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "194062a841625da0e67f2f768a7c777b1e20bd40000d98d896008220aed4c461",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-p2pkh-hd0-donation",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "01000000012127b758ff4554e230c549032b96ee457372eb266828415edd6e37a09ccf84d2000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088acffffffff0200e1f505000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acc0c0064e020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "d284cf9ca0376edd5e41286826eb727345ee962b0349c530e25445ff58b72721",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": true,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-p2sh-party-second-tx",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "destination": [
+        "DAdeJjGoSaZQ5p3sx6t2txq3DEktjaaF7g"
+      ],
+      "unsignedHex": "0100000001179470d735247720ca898a98a45cf2a5346a61d7d27bc81f18c004128c894db80000000049481e31d854c2e279895fa4a880c94f5989675d9c1bf7a223ece8c034d27aedfb75210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4bad5175740087ffffffff0200000000000000001e6a1c4841524e455353302f02a9ec83ad4dd4fde2db581a455e487f518945c0a1fc53020000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "b84d898c1204c0181fc87bd2d7616a34a5f25ca4988a89ca20772435d7709417",
+          "vout": 0,
+          "value": 10000000000,
+          "scriptPubKey": "a91447c64eebd798a9e891a1da79f8ac46634445eb8687",
+          "type": "p2sh-party",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b",
+          "scriptCode": "1e31d854c2e279895fa4a880c94f5989675d9c1bf7a223ece8c034d27aedfb75210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4bad5175740087"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "dogewallet-message-p2pkh-hd0",
+      "fn": "signMessage",
+      "network": "mainnet",
+      "source": "DH6yssUahLYhQtM9xd9KigWsET7Vg5mFNd",
+      "message": "EOL harness message 1",
+      "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+    }
+  ],
+  "unsupported": [
+    {
+      "type": "p2wpkh / p2tr",
+      "evidence": "createWallet comments out bech32 generation and addNewWalletAddress(type='taproot') is 'Coming soon'; Dogecoin has no segwit."
+    }
+  ]
+}

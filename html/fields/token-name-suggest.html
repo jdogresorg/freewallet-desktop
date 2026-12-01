@@ -11,7 +11,8 @@
 $(document).ready(function(){
 
     // Define placeholder for last asset name
-    var last_asset = false;
+    var last_asset = false,
+        assetLookupGuard = FreewalletTransactionHelpers.createLatestRequestGuard();
 
     // Get the current form type and tooltip
     var type = getFormType(),
@@ -95,14 +96,19 @@ $(document).ready(function(){
        
         // Handle validating token name 
         $('#token-name').change($.debounce(100,function(e){
-            var name = $(this).val();
+            var name = $(this).val(),
+                assetRequest = assetLookupGuard.next();
             if(name!='' && name!=null && name!=last_asset){
                 // Handle updating tx size as token name changes
-                if(type=='issue-supply'||type=='mint-supply'||type=='reset-supply'||type=='lock-supply'||type=='transfer-ownership'||type=='dividend')
+                if(type=='mint-supply'||type=='reset-supply'||type=='transfer-ownership'||type=='dividend')
                     updateTransactionSize();
+                if(type=='issue-supply'||type=='lock-supply')
+                    beginTransactionSizeUpdate();
                 last_asset = name;
                 // Lookup if this asset is already registered to another address... send to coindaddy to make purchase offer
                 $.getJSON( FW.EXPLORER_API + '/api/asset/' + name, function(o){
+                    if(!assetLookupGuard.isCurrent(assetRequest))
+                        return;
                     var type = getFormType();
                     // An error indicates asset is not registered
                     if(o.error){
@@ -147,10 +153,12 @@ $(document).ready(function(){
                             }
                         }
                         // Handle updating the transaction fee based on actual tx size
-                        if(type=='change-description')
+                        if(type=='change-description'||type=='issue-supply'||type=='lock-supply')
                             updateTransactionSize();
                     }
                 });
+            } else if(name=='') {
+                last_asset = false;
             }
         }));
     }

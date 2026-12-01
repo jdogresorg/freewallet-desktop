@@ -29,10 +29,11 @@ function generateTransaction(callback=null, broadcast=false){
         amt_sat   = getSatoshis(vals.amount),
         fee_sat   = getSatoshis(vals['fee-amount']),
         divisible = (FW.ASSET_INFO.divisible) ? true : false,
+        description = (typeof FW.ASSET_INFO.description === 'undefined') ? '' : FW.ASSET_INFO.description,
         command   = (broadcast) ? 'cpIssuance' : 'createIssuance';
     // Only make call to API to generate transaction if we have required fields
     if(asset && vals.amount>0){
-        eval(command)(network, vals.source, asset, amt_sat, divisible, null, null, fee_sat, false, callback);
+        eval(command)(network, vals.source, asset, amt_sat, divisible, description, null, fee_sat, false, callback);
     } else {
         if(callback)
             callback();
@@ -129,8 +130,10 @@ $(document).ready(function(){
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-bank"></i> Confirm Supply Issuance?',
-                fmt     = (FW.ASSET_INFO.divisible) ? '0,0.00000000' : '0,0',
-                msg   = getConfirmationMessage('<center>Issue  <b>' + numeral(vals.amount).format(fmt) + ' ' + vals.name + '</b>?</center>', vals);
+                fmt = (FW.ASSET_INFO.divisible) ? '0,0.00000000' : '0,0',
+                description = (typeof FW.ASSET_INFO.description === 'undefined') ? '' : FW.ASSET_INFO.description,
+                escapedDescription = $('<div>').text(description).html(),
+                msg = getConfirmationMessage('<center>Issue <b>' + numeral(vals.amount).format(fmt) + ' ' + vals.name + '</b>?<br/><br/>Preserve description:<br/><code>' + escapedDescription + '</code></center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

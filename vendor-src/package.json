@@ -1,0 +1,21 @@
+{
+  "name": "freewallet-bitcoinjs6-bundle",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pinned source for js/bitcoinjs6.min.js, the bitcoinjs-lib v6 bundle used only by FreeWallet's Taproot (P2TR) code",
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.cjs",
+    "verify": "node build.cjs --verify"
+  },
+  "dependencies": {
+    "@bitcoinerlab/secp256k1": "1.2.0",
+    "bitcoinjs-lib": "6.1.7",
+    "buffer": "6.0.3",
+    "ecpair": "2.1.0"
+  },
+  "devDependencies": {
+    "browserify": "17.0.1",
+    "terser": "5.37.0"
+  }
+}

@@ -1,53 +1,60 @@
-; FreeWallet.iss
-;
-; Config file for creating a windows installer file for tbe
-;
+; FreeWallet Inno Setup definition for non-interactive release builds
 
+#ifndef AppVersion
+  #error AppVersion must be supplied with /DAppVersion=...
+#endif
+#ifndef Arch
+  #error Arch must be supplied with /DArch=x64 or /DArch=ia32
+#endif
+#ifndef BuildDir
+  #error BuildDir must point to the complete Windows build folder
+#endif
+
+#if Arch == "x64"
+  #define ArchLabel "win64"
+#elif Arch == "ia32"
+  #define ArchLabel "win32"
+#else
+  #error Unsupported Arch value
+#endif
 
 [Setup]
 AppName=FreeWallet
-AppVersion=0.9.2
+AppVersion={#AppVersion}
 DefaultDirName={pf}\FreeWallet
 DefaultGroupName=FreeWallet
 UninstallDisplayIcon={app}\FreeWallet.exe
 Compression=lzma2
 SolidCompression=yes
-OutputDir=C:\Users\J-Dog\Desktop\
-OutputBaseFilename=FreeWallet
-
-; "ArchitecturesInstallIn64BitMode=x64" requests that the install be
-; done in "64-bit mode" on x64, meaning it should use the native
-; 64-bit Program Files directory and the 64-bit view of the registry.
-; On all other architectures it will install in "32-bit mode".
-ArchitecturesInstallIn64BitMode=x64
+OutputBaseFilename=FreeWallet.{#ArchLabel}
+#if Arch == "x64"
+; Windows 11 on ARM runs the x64 build under emulation
+ArchitecturesAllowed=x64 arm64
+ArchitecturesInstallIn64BitMode=x64 arm64
+#endif
+MinVersion=10.0
 
 [Registry]
-; Add support for bitcoin: urls
 Root: HKCR; Subkey: "bitcoin"; ValueType: "string"; ValueData: "URL:bitcoin Protocol"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "bitcoin"; ValueType: "string"; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCR; Subkey: "bitcoin\DefaultIcon"; ValueType: "string"; ValueData: "{app}\FreeWallet.exe,0"
 Root: HKCR; Subkey: "bitcoin\shell\open\command"; ValueType: "string"; ValueData: """{app}\FreeWallet.exe"" ""%1"""
-; Add support for counterparty: urls
 Root: HKCR; Subkey: "counterparty"; ValueType: "string"; ValueData: "URL:counterparty Protocol"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "counterparty"; ValueType: "string"; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCR; Subkey: "counterparty\DefaultIcon"; ValueType: "string"; ValueData: "{app}\FreeWallet.exe,0"
 Root: HKCR; Subkey: "counterparty\shell\open\command"; ValueType: "string"; ValueData: """{app}\FreeWallet.exe"" ""%1"""
-; Add support for freewallet: urls
 Root: HKCR; Subkey: "freewallet"; ValueType: "string"; ValueData: "URL:freewallet Protocol"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "freewallet"; ValueType: "string"; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCR; Subkey: "freewallet\DefaultIcon"; ValueType: "string"; ValueData: "{app}\FreeWallet.exe,0"
 Root: HKCR; Subkey: "freewallet\shell\open\command"; ValueType: "string"; ValueData: """{app}\FreeWallet.exe"" ""%1"""
 
-; Override some default messages
 [Messages]
 WelcomeLabel1=Welcome to [name] Setup Wizard
 WelcomeLabel2=This will install [name] on your computer.%n%nIt is recommended that you close all other applications before continuing.
 
-; Include all the files necessary for the tbe build
 [Files]
-Source: "C:\Users\J-Dog\Desktop\FreeWallet\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "{#BuildDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Setup icon group and icon on desktop
 [Icons]
-Name: "{group}\FreeWallet";          Filename: "{app}\FreeWallet.exe"
-Name: "{commondesktop}\FreeWallet";  Filename: "{app}\FreeWallet.exe"
+Name: "{group}\FreeWallet"; Filename: "{app}\FreeWallet.exe"
+Name: "{commondesktop}\FreeWallet"; Filename: "{app}\FreeWallet.exe"

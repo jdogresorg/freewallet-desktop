@@ -13,6 +13,8 @@
 <script>
 $(document).ready(function(){
 
+    var lookupGuard = FreewalletTransactionHelpers.createLatestRequestGuard();
+
     // Verify list format is good after user edits list
     $('#send-list').change(function(){
 
@@ -22,7 +24,11 @@ $(document).ready(function(){
         var lines  = String($(this).val()).split('\n'),
             errors = [],
             sends  = [],
-            value  = '';
+            rows = [],
+            request = lookupGuard.next();
+
+        FW.MPMA_VALID = false;
+        beginTransactionSizeUpdate();
         
         //This will be useful to estimate the size of the second tx
         var estimatedMultiSendSizeData = 0; 
@@ -55,16 +61,14 @@ $(document).ready(function(){
                 var arr = asset.split('.');
                 arr[0] = String(arr[0]).toUpperCase();
                 asset = arr.join('.');
-                // Force quantity to correct format
-                var fmt = (String(quantity).indexOf('.')==-1) ? '0' : '0.00000000';
-                quantity = numeral(quantity).format(fmt);
             }
-            // Update send list with properly formatted values
-            if(value!='')
-                value += "\n"
-            value += address + ', ' + asset + ', ' + quantity;
-            if(memo!='')
-                value += ', "' + memo + '"';
+            rows.push({
+                line: idx + 1,
+                address: address,
+                asset: asset,
+                quantity: quantity,
+                memo: memo
+            });
             // Throw error if address/asset combo is used more than once
             var id = address + '-' + asset;
             if(sends[id])
@@ -87,21 +91,72 @@ $(document).ready(function(){
                 assetSize + //Asset size in the mpma pack
                 8;  //quantity in bytes
         });
-        // memo size in bytes
-        estimatedMultiSendSizeData = estimatedMultiSendSizeData +(new TextEncoder().encode(memo).length);
-        if (memoAdditionalBits > 0){
-            estimatedMultiSendSizeData = estimatedMultiSendSizeData + Math.ceil(memoAdditionalBits/8)
-        }
-        
-        // Display any error message
-        if(errors.length){
+        var finishInvalid = function(){
+            if(!lookupGuard.isCurrent(request))
+                return;
+            FW.IGNORE_SUBMIT = false;
+            $('#btn-submit').removeClass('disabled');
+            updateTransactionStatus('clear');
             dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
             $('#send-list').closest('.form-group').addClass('has-error has-danger');
+        };
+
+        if(errors.length){
+            finishInvalid();
+            return;
         }
-        $('#send-list').val(value);
-        // Handle updating the transaction fee based on actual tx size
-        
-        updateTransactionSize(estimatedMultiSendSizeData);
+
+        async.map(assetsList, function(asset, next){
+            getAssetInfo(asset, function(info){
+                next(null, info);
+            });
+        }, function(error, assetInfo){
+            if(!lookupGuard.isCurrent(request))
+                return;
+            FW.MPMA_ASSET_INFO = {};
+            assetsList.forEach(function(asset, idx){
+                var info = assetInfo[idx];
+                if(!info || info.error || typeof info.divisible === 'undefined'){
+                    errors.push('Unable to determine divisibility for ' + asset + '!');
+                    return;
+                }
+                FW.MPMA_ASSET_INFO[asset] = {
+                    divisible: info.divisible === true || info.divisible === 1 || info.divisible === '1'
+                };
+            });
+
+            var values = [];
+            rows.forEach(function(row){
+                var info = FW.MPMA_ASSET_INFO[row.asset];
+                if(!info)
+                    return;
+                try {
+                    row.quantity = FreewalletTransactionHelpers.normalizeMpmaQuantity(row.quantity, info.divisible);
+                } catch(e) {
+                    errors.push('Invalid quantity on line ' + row.line + ': ' + e.message);
+                    return;
+                }
+                var value = row.address + ', ' + row.asset + ', ' + row.quantity;
+                if(row.memo!='')
+                    value += ', "' + row.memo + '"';
+                values.push(value);
+            });
+
+            if(errors.length){
+                finishInvalid();
+                return;
+            }
+
+            // Preserve the existing MPMA size estimate behavior for the final memo.
+            var memo = rows.length ? rows[rows.length - 1].memo : '';
+            estimatedMultiSendSizeData += new TextEncoder().encode(memo).length;
+            if(memoAdditionalBits > 0)
+                estimatedMultiSendSizeData += Math.ceil(memoAdditionalBits / 8);
+
+            $('#send-list').val(values.join('\n'));
+            FW.MPMA_VALID = true;
+            updateTransactionSize(estimatedMultiSendSizeData);
+        });
     });
 
     // Handle enabling memo for multi-send 

@@ -30,10 +30,11 @@ function generateTransaction(callback=null, broadcast=false){
         asset     = (vals.name!='') ? vals.name : false,
         fee_sat   = getSatoshis(vals['fee-amount']),
         divisible = (FW.ASSET_INFO.divisible) ? true : false,
+        description = (typeof FW.ASSET_INFO.description === 'undefined') ? '' : FW.ASSET_INFO.description,
         command   = (broadcast) ? 'cpIssuance' : 'createIssuance';
     // Only make call to API to generate transaction if we have required fields
     if(asset){
-        eval(command)(network, vals.source, asset, 0, divisible, 'LOCK', null, fee_sat, false, callback);
+        eval(command)(network, vals.source, asset, 0, divisible, { lock: true, value: description }, null, fee_sat, false, callback);
     } else {
         if(callback)
             callback();
@@ -122,7 +123,9 @@ $(document).ready(function(){
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-exchange"></i> Confirm Lock Supply?',
-                msg   = getConfirmationMessage('<center>Lock token supply of <b>' + vals.name + '</b> ?</center>', vals);
+                description = (typeof FW.ASSET_INFO.description === 'undefined') ? '' : FW.ASSET_INFO.description,
+                escapedDescription = $('<div>').text(description).html(),
+                msg = getConfirmationMessage('<center>Lock token supply of <b>' + vals.name + '</b>?<br/><br/>Preserve description:<br/><code>' + escapedDescription + '</code></center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

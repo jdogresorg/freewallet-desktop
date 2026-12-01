@@ -97,9 +97,18 @@ $(document).ready(function(){
         } else {
             // Try to decode what the transaction is doing
             updateTransactionStatus('pending', 'Decoding...');
-            decodeTransaction(network, vals.transaction, function(tx){
+            decodeTransaction(network, vals.transaction, function(tx, error){
                 var title = '<i class="fa fa-lg fa-fw fa-search"></i> Verify Transaction Data',
                     msg   = 'This is does not appear to be a counterparty transaction.';
+                if(error){
+                    updateTransactionStatus('error', 'Unable to decode transaction.');
+                    dialogMessage(
+                        '<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Unable to Verify Transaction',
+                        'Check the transaction hash or hex and your network connection, then try again.',
+                        true
+                    );
+                    return;
+                }
                 // If this is a Counterparty transaction, display the decoded data
                 if(tx && tx.xcp){
                     msg = 'Counterparty Transaction Data<br>';

@@ -9,6 +9,9 @@
     <div class="form-group" id="token-description-field">
         <!-- Token Description Field -->
     </div>
+    <div class="form-group" id="data-encoding-field">
+        <!-- Data Encoding Field -->
+    </div>
     <div class="form-group" id="tx-fee-field">
         <!-- Transaction Fee Field -->
     </div>
@@ -42,6 +45,7 @@ function generateTransaction(callback=null, broadcast=false){
 $(document).ready(function(){
 
     // Load any field content
+    $('#data-encoding-field').load('html/fields/data-encoding.html');
     $('#tx-fee-field').load('html/fields/tx-fee.html');
     $('#source-address-field').load('html/fields/source-address.html');
     $('#token-name-field').load('html/fields/token-name-suggest.html');
