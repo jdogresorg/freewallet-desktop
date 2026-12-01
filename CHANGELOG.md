@@ -7,7 +7,6 @@ Version 2.1.0 - November 30th, 2026
 - Fixed dispenser close, dispenser prices, stale block data, Verify decoding and URI dialogs (#222, #224, #263, #268, #273, #275).
 - Fixed Tor fallbacks, broadcast error messages and the Exchange table paging (#40, #45, #270).
 - Moved balance lookups to SoChain v3 and testnet lookups to testnet4 (#274).
-- Added a notice introducing PartyWallet.
 - macOS build is a notarized universal app for Apple Silicon and Intel.
 - Windows builds are unsigned with published SHA-256 checksums and also install on Windows on ARM.
 - Dropped the linux32 build because NW.js no longer ships it.

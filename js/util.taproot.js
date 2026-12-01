@@ -7,7 +7,7 @@
  *
  * Address scheme: BIP86-style single key. The internal key is the wallet's key at
  * m/0'/0/i (the same key FreeWallet already uses for its 1... and bc1q... addresses,
- * and the path PartyWallet uses for imported Counterwallet passphrases); the output
+ * and the path other wallets use for imported Counterwallet passphrases); the output
  * key is that key tweaked with TapTweak and no script tree (BIP341/BIP86).
  */
 var FWTaproot = (function(){
