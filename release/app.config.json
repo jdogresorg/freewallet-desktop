@@ -1,5 +1,5 @@
 {
-  "bundleIdentifier": "io.freewallet.desktop",
+  "bundleIdentifier": "com.nw-builder.freewallet",
   "macIcon": "images/FreeWallet.icns",
   "urlSchemes": [
     {
