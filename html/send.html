@@ -45,6 +45,9 @@
 
 
 <script>
+FW.MPMA_ASSET_INFO  = {};
+FW.MPMA_VALID       = false;
+
 // Handle generating a transaction using current data and passing it to a callback function
 function generateTransaction(callback=null, broadcast=false){
     var vals    = array2Object($('#send-form').serializeArray()),
@@ -69,6 +72,7 @@ function generateTransaction(callback=null, broadcast=false){
             quantities   = [],
             memos        = [],
             memo_is_hex  = [],
+            quantitiesValid = true,
             isHex        = /^[0-9a-fA-F]+$/;
         // Convert send lines into arrays to pass with API call
         sends.forEach(function(send){
@@ -80,10 +84,16 @@ function generateTransaction(callback=null, broadcast=false){
             // Re-assemble any memos which have commas
             if(memo!='')
                 memo = String(info.slice(3,info.length).join(',')).trim().replace(/^"|"$/g,'');
-            if(quantity.indexOf('.')!=-1){
-                quantity = parseInt(quantity.replace('.',''));
-            } else {
-                quantity = parseInt(quantity);
+            var assetInfo = FW.MPMA_ASSET_INFO[asset];
+            if(!assetInfo){
+                quantitiesValid = false;
+                return;
+            }
+            try {
+                quantity = FreewalletTransactionHelpers.mpmaQuantityToProtocol(quantity, assetInfo.divisible);
+            } catch(e) {
+                quantitiesValid = false;
+                return;
             }
             destinations.push(address);
             assets.push(asset);
@@ -91,6 +101,11 @@ function generateTransaction(callback=null, broadcast=false){
             memos.push(memo);
             memo_is_hex.push(isHex.test(memo));
         });
+        if(!quantitiesValid){
+            if(callback)
+                callback();
+            return;
+        }
         vals.destination = destinations;
         vals.asset       = assets;
         vals.quantity    = quantities;
@@ -229,6 +244,9 @@ $(document).ready(function(){
             // Require a send list
             if(vals['send-list']==''){
                 errors.push('You must enter a list of addresses, assets, and quantities!');
+                $('#send-list').closest('.form-group').addClass('has-error has-danger');
+            } else if(!FW.MPMA_VALID){
+                errors.push('Every MPMA asset and quantity must be validated before sending!');
                 $('#send-list').closest('.form-group').addClass('has-error has-danger');
             }
         }

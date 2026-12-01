@@ -2,7 +2,7 @@
   "main": "index.html",
   "name": "FreeWallet-Classic",
   "description": "Freewallet Classic is a free open source desktop wallet that supports Bitcoin and Counterparty Classic",
-  "version": "0.9.38",
+  "version": "0.10.0",
   "author": "Jeremy Johnson <j-dog@j-dog.net>",
   "license": "MIT",
   "user-agent": "%name %ver (%osinfo)",
@@ -23,23 +23,26 @@
     "resizable": true
   },
   "dependencies": {
-    "@bassettsj/livestamp": "^2.0.0",
-    "async": "^2.5.0",
-    "bootstrap": "^3.3.7",
-    "bootstrap-3-typeahead": "^4.0.2",
-    "bootstrap-dialog": "^1.34.6",
+    "@bassettsj/livestamp": "2.0.0",
+    "async": "3.2.6",
+    "bootstrap": "3.4.1",
+    "bootstrap-3-typeahead": "4.0.2",
+    "bootstrap-dialog": "1.34.6",
     "bootstrap-select": "1.13.18",
-    "bootstrap-validator": "^0.11.9",
-    "crypto-js": "^3.1.9-1",
-    "eonasdan-bootstrap-datetimepicker": "^4.17.47",
-    "font-awesome": "^4.7.0",
-    "highstock-release": "^6.0.3",
-    "jquery": "^3.2.1",
-    "jquery-ui-dist": "^1.12.1",
-    "jquery.qrcode": "^1.0.3",
-    "jquery.rateit": "^1.1.1",
-    "moment": "^2.18.1",
-    "numeraljs": "^1.5.6",
-    "tiny-secp256k1": "^2.2.3"
+    "bootstrap-validator": "0.11.9",
+    "crypto-js": "4.2.0",
+    "eonasdan-bootstrap-datetimepicker": "4.17.49",
+    "font-awesome": "4.7.0",
+    "highcharts": "13.1.1",
+    "jquery": "3.7.1",
+    "jquery-ui-dist": "1.13.3",
+    "jquery.qrcode": "1.0.3",
+    "jquery.rateit": "1.1.6",
+    "moment": "2.31.0",
+    "numeraljs": "1.5.6",
+    "tiny-secp256k1": "2.2.5"
+  },
+  "overrides": {
+    "moment-timezone": "0.5.48"
   }
 }

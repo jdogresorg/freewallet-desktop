@@ -1,0 +1,23 @@
+{
+  "bundleIdentifier": "io.freewallet.classic",
+  "macIcon": "images/FreeWallet.icns",
+  "urlSchemes": [
+    {
+      "name": "Bitcoin",
+      "scheme": "bitcoin"
+    },
+    {
+      "name": "Counterparty",
+      "scheme": "counterparty"
+    },
+    {
+      "name": "FreeWallet",
+      "scheme": "freewallet"
+    }
+  ],
+  "linux": {
+    "icon": "misc/FreeWallet.png",
+    "installer": "misc/install.sh",
+    "desktop": "misc/FreeWallet-Classic.desktop"
+  }
+}

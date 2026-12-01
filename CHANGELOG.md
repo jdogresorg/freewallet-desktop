@@ -1,3 +1,15 @@
+Version 0.10.0 - November 30th, 2026
+- Updated the runtime to NW.js v0.121.0.
+- Updated pinned application dependencies and added a reproducible package lock.
+- Added release tooling for macOS, Windows, and Linux builds.
+- Fixed DEX divisibility, automatic BTCpay duplication, and exchange table paging.
+- Fixed MPMA divisibility and preserved issuance descriptions when locking supply.
+- Fixed dispenser close prefill and dispenser oracle form behavior.
+- Fixed stale block data, Verify decoding, URI dialogs, and broadcast error messages.
+- macOS build is a notarized universal app for Apple Silicon and Intel.
+- Windows builds are unsigned with published SHA-256 checksums and also install on Windows on ARM.
+- Dropped the linux32 build because NW.js no longer ships it.
+
 Version 0.9.35 - Version 0.9.37 Removed and replaced with:
 - `counterparty-classic` branch
 - `counterparty-2.0` branch
