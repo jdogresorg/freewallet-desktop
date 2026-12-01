@@ -6,7 +6,7 @@
 <div class="col-sm-9">
     <div class="input-group" id="oracle-address-wrapper" style="display:none;">
         <input type="text" class="form-control" name="oracle-address-other" id="oracle-address-other" placeholder="Oracle Address">
-        <a class="input-group-addon" id="refresh-oracle-list" data-toggle="tooltip" title='<div class="nowrap">Refresh Oracle List</div>'><i class="fa fa-refresh"></i></a>
+        <a class="input-group-addon" id="refresh-oracle-list" data-toggle="tooltip" title="Refresh Oracle List"><i class="fa fa-refresh"></i></a>
     </div>
     <div id="oracle-select-wrapper">
         <select id="oracle-select" name="oracle-address" class="selectpicker">
@@ -31,7 +31,7 @@ $(document).ready(function(){
     var oracles = getOracleList();
     oracles.forEach(function(oracle){
         var pair = oracle.name.split('-');
-        html += '<option data-content="' + oracle.name + ' -  ' + oracle.description + ' (' + pair[1] +')" value="' + oracle.address + '">' + oracle.address + '</option>';
+        html += '<option data-content="' + escapeHtmlAttribute(oracle.name + ' -  ' + oracle.description + ' (' + pair[1] + ')') + '" value="' + escapeHtmlAttribute(oracle.address) + '">' + escapeHtmlAttribute(oracle.address) + '</option>';
     });
     html += '<option data-content="Other">other</option>';
     el.html(html);

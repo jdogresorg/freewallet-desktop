@@ -1,4 +1,5 @@
 Version 2.1.0 - November 30th, 2026
+- Updated the Taproot library to bitcoinjs-lib 6.1.8 and made tooltips text-only to close Bootstrap XSS paths.
 - Fixed fee estimation opening the hardware wallet signer early (#203).
 - Stopped MPMA sends from hardware wallet addresses before a transaction is created (#124).
 - Preloaded balances for every wallet address (#39).

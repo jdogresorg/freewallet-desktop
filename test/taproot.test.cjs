@@ -44,7 +44,7 @@ function xprvKey(xprv) {
 const pub33 = (priv) => B.from(L.ecc.pointFromScalar(priv, true));
 
 test('bundle exposes the pinned versions under its own global', () => {
-  assert.strictEqual(L.VERSIONS['bitcoinjs-lib'], '6.1.7');
+  assert.strictEqual(L.VERSIONS['bitcoinjs-lib'], '6.1.8');
   assert.strictEqual(L.VERSIONS.ecpair, '2.1.0');
   assert.strictEqual(L.VERSIONS['@bitcoinerlab/secp256k1'], '1.2.0');
   assert.strictEqual(v6TouchedV4, false, 'v6 bundle must not touch the v4 global');

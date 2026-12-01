@@ -80,7 +80,7 @@
                         </ul>
                     </li>
                     <li><a href="#" id="settings"  data-toggle="tooltip" data-placement="bottom" title="Settings"><i class="fa fa-lg fa-cogs"></i></a></li>
-                    <li><a href="#" id="lock"      data-toggle="tooltip" data-placement="bottom" title="<div class='nowrap'>Lock Wallet</div>"><i class="fa fa-lg fa-unlock"></i></a></li>
+                    <li><a href="#" id="lock"      data-toggle="tooltip" data-placement="bottom" title="Lock Wallet"><i class="fa fa-lg fa-unlock"></i></a></li>
                     <li><a href="#" id="logout"    data-toggle="tooltip" data-placement="bottom" title="Logout"><i class="fa fa-lg fa-power-off"></i></a></li>
                 </ul>
             </div>
@@ -200,7 +200,7 @@
             loadPage('balances');
 
             // Initialize any tooltips
-            $('[data-toggle="tooltip"]').tooltip({ html: true });
+            $('[data-toggle="tooltip"]').tooltip({ html: false });
 
             // Update the wallet options now that we have loaded the basic interface
             // We do this here so that the wallet lock status is updated as soon as possible
