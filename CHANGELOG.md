@@ -1,4 +1,7 @@
 Version 2.1.0 - November 30th, 2026
+- Fixed fee estimation opening the hardware wallet signer early (#203).
+- Stopped MPMA sends from hardware wallet addresses before a transaction is created (#124).
+- Preloaded balances for every wallet address (#39).
 - Updated the runtime to NW.js v0.121.0.
 - Updated jQuery, Bootstrap, CryptoJS, Highcharts, jQuery UI, Moment, async, bootstrap-select, and tiny-secp256k1.
 - Added Taproot addresses, sending to and from Taproot, and the Counterparty Taproot data encoding.

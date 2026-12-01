@@ -60,6 +60,7 @@ FW.DISPENSERS       = {}; // Dispensers cache
 // Load the last known wallet balances and history
 FW.WALLET_BALANCES = JSON.parse(ls.getItem('walletBalances')) || [];
 FW.WALLET_HISTORY  = JSON.parse(ls.getItem('walletHistory'))  || [];
+FW.BALANCE_PRELOAD_STARTED = {};
 
 // Define default server info
 FW.WALLET_SERVER_INFO_DEFAULT = {
@@ -367,6 +368,7 @@ function resetWallet(){
     FW.WALLET_ADDRESSES = []
     FW.WALLET_BALANCES  = [];
     FW.WALLET_HISTORY   = [];
+    FW.BALANCE_PRELOAD_STARTED = {};
     FW.WALLET_KEYS      = {};
     FW.WALLET_FORMAT    = 0;
     FW.WALLET_ENCRYPTED = 0;
@@ -919,7 +921,12 @@ function checkUpdateWallet(forceNetworkInfo){
     checkBtcpayTransactions();
     var addr = getWalletAddress();
     if(addr){
-        updateWalletBalances(addr);
+        if(!FW.BALANCE_PRELOAD_STARTED[FW.WALLET_NETWORK]){
+            FW.BALANCE_PRELOAD_STARTED[FW.WALLET_NETWORK] = true;
+            preloadWalletBalances(addr);
+        } else {
+            updateWalletBalances(addr);
+        }
         updateWalletHistory(addr);
         if(typeof updateDispensersLists === 'function')
             updateDispensersLists();
@@ -1191,25 +1198,30 @@ function autoBtcpay(network, o){
 }
 
 // Handle loading address balance data, saving to memory, and passing to a callback function
-function updateBalances(address, page, full, callback){
+function updateBalances(address, page, full, callback, balanceInfo){
     var page  = (page) ? page : 1,
         limit = 500, // max records returned by explorer
         count = (page==1) ? 0 : ((page-1)*limit),
-        url   = FW.EXPLORER_API + '/api/balances/' + address;
-    $.getJSON(url + '/' + page + '/' + limit, function(o){
-        if(o.data){
-            o.data.forEach(function(item){
-                FW.TEMP_BALANCES.data.push(item);
-            });
-            count += o.data.length;
-        }
-        // If a full update was requested, keep updating
-        if(full && count < o.total){
-            updateBalances(address, page+1, true, callback);
-            return;
-        }
+        url   = FW.EXPLORER_API + '/api/balances/' + address,
+        info  = balanceInfo || FW.TEMP_BALANCES,
+        request = $.getJSON(url + '/' + page + '/' + limit, function(o){
+            if(o.data){
+                o.data.forEach(function(item){
+                    info.data.push(item);
+                });
+                count += o.data.length;
+            }
+            // If a full update was requested, keep updating
+            if(full && count < o.total){
+                updateBalances(address, page+1, true, callback, info);
+                return;
+            }
+            if(typeof callback === 'function')
+                callback(info, address);
+        });
+    request.fail(function(){
         if(typeof callback === 'function')
-            callback(FW.TEMP_BALANCES, address);
+            callback(info, address);
     });
 }
 
@@ -1308,25 +1320,48 @@ function getBTCBalance(address, source, callback){
     }
 }
 
+// Preload balances for every wallet address on the active network, one at a time
+function preloadWalletBalances(firstAddress){
+    var addresses = [];
+    if(firstAddress)
+        addresses.push(firstAddress);
+    FW.WALLET_ADDRESSES.forEach(function(item){
+        if(item.network==FW.WALLET_NETWORK && addresses.indexOf(item.address)==-1)
+            addresses.push(item.address);
+    });
+    var next = function(){
+        var address = addresses.shift();
+        if(address)
+            updateWalletBalances(address, false, next);
+    };
+    next();
+}
+
 // Update address balances
-function updateWalletBalances( address, force ){
+function updateWalletBalances( address, force, callback ){
     var addr  = (address) ? address : FW.WALLET_ADDRESS,
         info  = getAddressBalance(addr) || {},
         last  = info.lastUpdated || 0,
         ms    = 300000, // 5 minutes
         btc   = false,  // Flag to indicate if BTC update is done
-        xcp   = false;  // Flag to indicate if XCP update is done
+        xcp   = false,  // Flag to indicate if XCP update is done
+        complete = false;
     // Handle updating BTC and XCP asset balances
     if((parseInt(last) + ms)  <= Date.now() || force){
+        var balanceInfo = {
+            address: addr,
+            data: [],
+            lastUpdated: Date.now()
+        };
         // console.log('updating wallet balances');
         // Callback to handle saving data when we are entirely done 
         var doneCb = function(){
-            var info = FW.TEMP_BALANCES;
-            if(btc && xcp){
+            if(btc && xcp && !complete){
+                complete = true;
                 // Sort array to show items in the following order
                 // BTC & XCP 1st and second
                 // Alphabetical order for asset name
-                info.data.sort(function(a,b){
+                balanceInfo.data.sort(function(a,b){
                     if(a.asset.length==3 && b.asset.length>3)
                         return -1;
                     if(a.asset.length>3 && b.asset.length==3)
@@ -1346,7 +1381,7 @@ function updateWalletBalances( address, force ){
                     }
                     return 0;
                 });
-                var arr = [info];
+                var arr = [balanceInfo];
                 FW.WALLET_BALANCES.forEach(function(item){
                     if(item.address!=addr)
                         arr.push(item);
@@ -1354,26 +1389,24 @@ function updateWalletBalances( address, force ){
                 FW.WALLET_BALANCES = arr;
                 ls.setItem('walletBalances',JSON.stringify(FW.WALLET_BALANCES));
                 updateBalancesList();
+                if($('.address-list').length)
+                    updateAddressList();
+                if(typeof callback === 'function')
+                    callback(balanceInfo);
             }
-        }
-        // Define default record
-        FW.TEMP_BALANCES = {
-            address: addr,
-            data: [],
-            lastUpdated: Date.now()
         }
         // Get BTC/XCP currency info
         var btc_info = getAssetPrice('BTC',true),
             xcp_info = getAssetPrice('XCP',true);
         // Update asset balances
-        updateBalances(address, 1, true, function(){
+        updateBalances(addr, 1, true, function(){
             xcp = true; // Flag to indicate we are done with XCP update
             doneCb();
-        });
+        }, balanceInfo);
         // Update BTC Balance
-        updateBTCBalance(address, function(sat){
+        updateBTCBalance(addr, function(sat){
             var qty = numeral(sat * 0.00000001).format('0,0.00000000');
-            FW.TEMP_BALANCES.data.push({
+            balanceInfo.data.push({
                 asset: "BTC",
                 estimated_value: {
                     btc: numeral(qty).format('0,0.00000000'),
@@ -1385,6 +1418,8 @@ function updateWalletBalances( address, force ){
             btc = true; // Flag to indicate we are done with BTC update
             doneCb();
         });
+    } else if(typeof callback === 'function'){
+        callback(info);
     }
 }
 
@@ -2588,6 +2623,13 @@ function cpSend(network, source, destination, memo, memo_is_hex, currency, amoun
 // Github Issue: https://github.com/CounterpartyXCP/counterparty-core/issues/2277
 function cpMultiSend(network, source, destination, memo, memo_is_hex, asset, quantity, fee, callback){
     var cb  = (typeof callback === 'function') ? callback : false;
+    if(!isMultiSendSupported(source)){
+        updateTransactionStatus('error', 'Hardware wallet MPMA is not available.');
+        dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> MPMA Not Available', 'MPMA sends are not available for hardware wallet addresses.');
+        if(cb)
+            cb(false);
+        return;
+    }
     updateTransactionStatus('pending', 'Generating counterparty transaction...');
     // Create unsigned send transaction
     createMultiSend(network, source, destination, memo, memo_is_hex, asset, quantity, fee, null, function(o){
@@ -3605,6 +3647,11 @@ function isHardwareWallet(address){
     if(types.indexOf(info.type)!=-1)
         return true;
     return false;
+}
+
+// Hardware signing cannot safely validate MPMA transactions
+function isMultiSendSupported(address){
+    return !isHardwareWallet(address);
 }
 
 // Handle signing a transaction based on what type of address it is
@@ -7163,6 +7210,11 @@ function beginTransactionSizeUpdate(){
     return request;
 }
 
+function estimateHardwareTransactionSize(tx, additionalSize=0){
+    var signatureAllowance = tx.ins.length * 110;
+    return tx.virtualSize() + signatureAllowance + additionalSize;
+}
+
 // Function to handle generating transactions to determine actual tx size (used in fee estimation)
 function updateTransactionSize(additionalSize=0){
     var submit = $('#btn-submit'),
@@ -7177,8 +7229,8 @@ function updateTransactionSize(additionalSize=0){
                 rawtx   = getRawTransaction(o);
             // Set flag to disable ADS system for tx fee calculations
             FW.ADS_DISABLE = true;
-            // Sign the tx, so we can get the actual transaction size
-            signTransaction(network, source, dest, rawtx, function(signedTx){
+            var hardwareSource = isHardwareWallet(source),
+                finishEstimate = function(signedTx){
                 if(!FW.TRANSACTION_SIZE_GUARD.isCurrent(request))
                     return;
                 var txHex = (signedTx) ? signedTx : rawtx;
@@ -7186,11 +7238,12 @@ function updateTransactionSize(additionalSize=0){
                     sz    = tx.virtualSize();
                 // Re-Enable the ADS system
                 FW.ADS_DISABLE = false;
-                // If we failed to get unsigned tx, add 200 bytes more to account for signatures
-                if(!signedTx)
+                if(hardwareSource)
+                    sz = estimateHardwareTransactionSize(tx, additionalSize);
+                else if(!signedTx)
                     sz = sz + 200;
                 // Add any additional tx size to the total size (MPMA Sends, etc)
-                if(additionalSize > 0)
+                if(!hardwareSource && additionalSize > 0)
                     sz = sz + additionalSize;
                 $('#tx-size').val(sz);
                 $('#tx-hex').val(rawtx);
@@ -7199,7 +7252,11 @@ function updateTransactionSize(additionalSize=0){
                 // Enable submit button and set flag to ignore clicks
                 FW.IGNORE_SUBMIT = false;
                 submit.removeClass("disabled")
-            });
+            };
+            if(hardwareSource)
+                finishEstimate();
+            else
+                signTransaction(network, source, dest, rawtx, finishEstimate);
         } else {
             FW.ADS_DISABLE = false;
             updateTransactionStatus('clear');

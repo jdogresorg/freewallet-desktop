@@ -107,3 +107,66 @@ test('source lookup completes with an error when a previous transaction is unava
     assert.equal(result.address, false);
     assert.match(result.error, /previous transaction/i);
 });
+
+test('hardware fee estimates use unsigned size without opening the signer', () => {
+    const values = {};
+    const classes = [];
+    let hardwareSource = true;
+    let signCalls = 0;
+    const unsignedTx = {
+        ins: [{}, {}],
+        virtualSize() { return 150; }
+    };
+    const signedTx = {
+        ins: [{}, {}],
+        virtualSize() { return 170; }
+    };
+    const sandbox = {
+        FW: {
+            WALLET_NETWORK: 1,
+            WALLET_ADDRESS: 'hardware-source',
+            SEND_DESTINATIONS: null,
+            ADS_DISABLE: false,
+            IGNORE_SUBMIT: true,
+            TRANSACTION_SIZE_GUARD: { isCurrent() { return true; } }
+        },
+        beginTransactionSizeUpdate() { return 1; },
+        generateTransaction(callback) { callback({ result: 'unsigned' }); },
+        getRawTransaction() { return '00'; },
+        isHardwareWallet() { return hardwareSource; },
+        signTransaction(network, source, destination, rawtx, callback) {
+            signCalls++;
+            callback('signed');
+        },
+        bitcoinjs: { Transaction: { fromHex(hex) { return hex === 'signed' ? signedTx : unsignedTx; } } },
+        updateTransactionStatus() {},
+        updateMinersFee() {},
+        $(selector) {
+            return {
+                val(value) { values[selector] = value; },
+                removeClass(value) { classes.push([selector, value]); }
+            };
+        }
+    };
+    const estimate = loadFunction('js/freewallet-desktop.js', 'estimateHardwareTransactionSize', sandbox);
+    const update = loadFunction('js/freewallet-desktop.js', 'updateTransactionSize', sandbox);
+
+    assert.equal(estimate(unsignedTx, 20), 390);
+    update(20);
+
+    assert.equal(signCalls, 0);
+    assert.equal(values['#tx-size'], 390);
+    assert.equal(values['#tx-hex'], '00');
+
+    hardwareSource = false;
+    update(20);
+
+    assert.equal(signCalls, 1);
+    assert.equal(values['#tx-size'], 190);
+    assert.equal(sandbox.FW.ADS_DISABLE, false);
+    assert.equal(sandbox.FW.IGNORE_SUBMIT, false);
+    assert.deepEqual(classes, [
+        ['#btn-submit', 'disabled'],
+        ['#btn-submit', 'disabled']
+    ]);
+});

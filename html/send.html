@@ -286,6 +286,9 @@ $(document).ready(function(){
             } else if(!FW.MPMA_VALID){
                 errors.push('Every MPMA asset and quantity must be validated before sending!');
                 $('#send-list').closest('.form-group').addClass('has-error has-danger');
+            } else if(!isMultiSendSupported(vals.source)){
+                errors.push('MPMA sends are not available for hardware wallet addresses.');
+                $('#send-list').closest('.form-group').addClass('has-error has-danger');
             }
         }
         // Verify we have valid fee amount 
