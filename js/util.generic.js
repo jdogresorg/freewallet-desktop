@@ -34,6 +34,18 @@ function byteCount(s) {
   return encodeURI(s).split(/%..|./).length - 1;
 }
 
+function escapeHtmlAttribute(value) {
+  return String(value).replace(/[&<>"']/g, function(character) {
+    return {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[character];
+  });
+}
+
 function randomIntFromInterval(min, max) {
   return Math.floor(Math.random() * (max - min + 1) + min);
 }

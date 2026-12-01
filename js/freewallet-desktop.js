@@ -794,10 +794,10 @@ function updateWalletOptions(){
         lock = $('#lock');
     if(!ss.getItem('wallet')){
         icon.removeClass('fa-unlock').addClass('fa-lock');
-        lock.attr('data-original-title','<div class="nowrap">Unlock Wallet</div>');
+        lock.attr('data-original-title','Unlock Wallet');
     } else {
         icon.removeClass('fa-lock').addClass('fa-unlock');
-        lock.attr('data-original-title', '<div class="nowrap">Lock Wallet</div>');
+        lock.attr('data-original-title', 'Lock Wallet');
     }
     // Handle updating the settings screen
     $('#settings-address').val(FW.WALLET_ADDRESS);
@@ -5534,7 +5534,7 @@ function updateMarketAssetInfo(market){
                 html += '<a href="#" class="btn btn-xs btn-success pull-right" data-toggle="tooltip" data-placement="left" title="Leave Feedback" target="_blank"><i class="fa fa-lg fa-bullhorn auto-width"></i></a>'
                 $(sel + ' .reputation').html(html);
                 $('.rateit').rateit();
-                $('[data-toggle="tooltip"]').tooltip({ html: true });
+                $('[data-toggle="tooltip"]').tooltip({ html: false });
             }
         });
     });
@@ -5578,7 +5578,7 @@ function updateMarketOrdersView(market, address){
         },
         drawCallback: function(){
             // Initialize any tooltips
-            $('[data-toggle="tooltip"]').tooltip({ html: true });
+            $('[data-toggle="tooltip"]').tooltip({ html: false });
         },
         createdRow: function( row, data, idx ){
             var cls = (data[1]=='sell') ? 'red' : 'green',
@@ -5691,8 +5691,10 @@ function getDispensersRowCount(){
 // Handle adding a market tab and content table
 function addDispenserWatchlist(asset){
     var id      = String(asset).replace(/\./g,'-'),
-        tab     = '<li class="tab" data-asset="' + asset +'"><a href="#' + id + '" data-toggle="tab"><img src="' + FW.EXPLORER_API + '/icon/' + asset + '.png" class="fw-icon-20"> ' + asset + '</a></li>',
-        content = '<div class="tab-pane" id="' + id + '">' +
+        safe    = escapeHtmlAttribute(asset),
+        safeId  = escapeHtmlAttribute(id),
+        tab     = '<li class="tab" data-asset="' + safe +'"><a href="#' + safeId + '" data-toggle="tab"><img src="' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + asset + '.png') + '" class="fw-icon-20"> ' + safe + '</a></li>',
+        content = '<div class="tab-pane" id="' + safeId + '">' +
                   '    <div class="panel panel-default table-responsive">' +
                   '        <table class="datatable table table-striped cell-border table-hover table-condensed text-right" width="100%">' +
                   '        <thead>' +

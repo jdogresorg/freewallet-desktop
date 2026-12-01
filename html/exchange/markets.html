@@ -61,8 +61,9 @@ var ls = localStorage;
 
 // Handle adding a market tab and content table
 function addMarket(market){
-    var tab     = '<li class="tab" data-market="' + market +'"><a href="#' + market + '" data-toggle="tab"><img src="' + FW.EXPLORER_API + '/icon/' + market + '.png" class="fw-icon-20"> ' + market + '</a></li>',
-        content = '<div class="tab-pane active" id="' + market + '">' +
+    var safe    = escapeHtmlAttribute(market),
+        tab     = '<li class="tab" data-market="' + safe +'"><a href="#' + safe + '" data-toggle="tab"><img src="' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + market + '.png') + '" class="fw-icon-20"> ' + safe + '</a></li>',
+        content = '<div class="tab-pane active" id="' + safe + '">' +
                   '    <div class="panel panel-default table-responsive">' +
                   '        <table class="datatable table table-striped cell-border table-hover table-condensed text-right" width="100%">' +
                   '        <thead>' +

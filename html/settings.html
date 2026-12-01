@@ -412,7 +412,7 @@ $(document).ready(function(){
 
     // Initialize any tooltips
     $('[data-toggle="tooltip"]').tooltip({ 
-        html: true,
+        html: false,
         placement: 'bottom'
     }); 
 
@@ -758,7 +758,7 @@ $(document).ready(function(){
         var html = '',
             net  = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet';
         FW.DONATE['mainnet'].forEach(function(item){
-            html += '<option data-content="' + item.name + '" value="' + item.address + '">' + item.name + '</option>';
+            html += '<option data-content="' + escapeHtmlAttribute(item.name) + '" value="' + escapeHtmlAttribute(item.address) + '">' + escapeHtmlAttribute(item.name) + '</option>';
         });
         el.html(html);
         el.selectpicker("refresh");

@@ -1,4 +1,5 @@
 Version 0.10.0 - November 30th, 2026
+- Made tooltips text-only to close Bootstrap XSS paths.
 - Updated the runtime to NW.js v0.121.0.
 - Updated pinned application dependencies and added a reproducible package lock.
 - Added release tooling for macOS, Windows, and Linux builds.
