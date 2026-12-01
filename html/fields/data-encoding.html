@@ -1,0 +1,28 @@
+<!-- Data Encoding Field -->
+<label for="data-encoding" class="col-sm-3 control-label text-left">
+    Encoding
+</label>
+<div class="col-sm-9">
+    <select class="form-control" name="data-encoding" id="data-encoding">
+        <option value="" selected>Standard</option>
+        <option value="taproot">Taproot</option>
+    </select>
+</div>
+
+<script>
+$(document).ready(function(){
+
+    // Only offer the Taproot envelope for Taproot and Segwit software-key sources
+    if(!canUseTaprootEnvelope(FW.WALLET_ADDRESS)){
+        $('#data-encoding option[value="taproot"]').prop('disabled', true);
+        $('#data-encoding').val('');
+    }
+
+    // Recalculate the transaction size and fee when the encoding changes
+    $('#data-encoding').change(function(e){
+        if(typeof updateTransactionSize === 'function')
+            updateTransactionSize();
+    });
+
+});
+</script>

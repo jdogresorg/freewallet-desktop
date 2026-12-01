@@ -1,3 +1,17 @@
+Version 2.1.0 - November 30th, 2026
+- Updated the runtime to NW.js v0.121.0.
+- Updated jQuery, Bootstrap, CryptoJS, Highcharts, jQuery UI, Moment, async, bootstrap-select, and tiny-secp256k1.
+- Added Taproot addresses, sending to and from Taproot, and the Counterparty Taproot data encoding.
+- Fixed DEX divisibility, duplicate BTCpay and pair errors (#87, #89, #104, #194, #231).
+- Fixed MPMA divisibility, fee estimates for long descriptions, and lost descriptions on lock (#49, #190, #197, #242, #257).
+- Fixed dispenser close, dispenser prices, stale block data, Verify decoding and URI dialogs (#222, #224, #263, #268, #273, #275).
+- Fixed Tor fallbacks, broadcast error messages and the Exchange table paging (#40, #45, #270).
+- Moved balance lookups to SoChain v3 and testnet lookups to testnet4 (#274).
+- Added a notice introducing PartyWallet.
+- macOS build is a notarized universal app for Apple Silicon and Intel.
+- Windows builds are unsigned with published SHA-256 checksums and also install on Windows on ARM.
+- Dropped the linux32 build because NW.js no longer ships it.
+
 Version 2.0.4 - August 1st, 2025
 - migrated `get_running_info` to v2 API
 - migrated `getrawtransaction` and `get_unspent_utxos` to v2 API

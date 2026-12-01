@@ -39,6 +39,7 @@ $(document).ready(function(){
 
     // Update Dialog box with asset name
     $('#close-dispenser-form [name="asset"]').val(FW.DIALOG_DATA.asset);
+    var dispenserTxHash = FW.DIALOG_DATA.tx_hash || '';
 
     // Load any field content
     $('#tx-fee-field').load('html/fields/tx-fee.html');
@@ -111,6 +112,10 @@ $(document).ready(function(){
             });
         }
     });
+
+    // Populate and validate the dispenser selected from the list
+    if(dispenserTxHash.length==64)
+        $('#tx_hash').val(dispenserTxHash).trigger('change');
 
     // Handle form validation and displaying any errors
     $('#close-dispenser-form').validator().on('submit', function(e){

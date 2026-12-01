@@ -15,6 +15,10 @@ FW = {};
 // Define object to hold data for dialog boxes
 FW.DIALOG_DATA = {};
 
+// Track URI dialogs so repeated app-open events cannot create duplicate dialog ids
+FW.URI_DIALOG_ACTIVE = false;
+FW.URI_PENDING = null;
+
 // Define list of API keys used
 FW.API_KEYS = {};
 
@@ -98,6 +102,7 @@ FW.BASE_DISPENSERS    = FW.BASE_DISPENSERS.slice(0, 10); // Limit dispenser watc
 FW.BTCPAY_ORDERS  = JSON.parse(ls.getItem('btcpayOrders'))  || {}; // array of order tx_hashes to monitor for BTCpay transactions
 FW.BTCPAY_MATCHES = JSON.parse(ls.getItem('btcpayMatches')) || {}; // array of order matches that have seen/processed
 FW.BTCPAY_QUEUE   = JSON.parse(ls.getItem('btcpayQueue'))   || {}; // Array of btcpay transactions to process
+FW.BTCPAY_INFLIGHT = {}; // Active automatic payments, keyed by network and order match
 // Example of how BTCPAY data is stored 
 // FW.BTCPAY_ORDERS[network][address][order_hash] = autopay;                        // (autopay 0=false, 1=true)
 // FW.BTCPAY_MATCHES[network][order_hash]         = [order_match1, order_match2];   // Array of order match transactions that have been seen/added to queue
@@ -106,6 +111,7 @@ FW.BTCPAY_QUEUE   = JSON.parse(ls.getItem('btcpayQueue'))   || {}; // Array of b
 // Define cache for asset information
 // We cache the data in order to reduce duplicate API calls as much as possible
 FW.ASSET_INFO  = {};
+FW.TRANSACTION_SIZE_GUARD = FreewalletTransactionHelpers.createLatestRequestGuard();
 // Example of cached asset data
 // FW.ASSET_INFO['BTC'] = {
 //     block:     0, // Block # when data was last updated
@@ -283,7 +289,7 @@ function checkWalletUpgrade(version, message){
 }
 
 // Handle loading content into the main panel
-function loadPage(page){
+function loadPage(page, callback){
     var html = page + '.html';
     // Handle mapping pages to correct content
     if(page=='betting'){
@@ -294,7 +300,10 @@ function loadPage(page){
     if(page=='exchange')    html = 'exchange/markets.html';
     if(page=='market')      html = 'exchange/market.html';
     // Load the page content and switch the tab to active
-    $('#main-content-panel').load('html/' + html);
+    $('#main-content-panel').load('html/' + html, function(){
+        if(typeof callback === 'function')
+            callback();
+    });
     $('.header .navbar-nav li > a').removeClass('active');
     $('#' + page).addClass('active');
 }
@@ -320,12 +329,10 @@ function initWallet(){
     // Check if we have everything needed to authorize Auto-BTCpay transactions
     checkBtcpayAuth();
     // Trigger an immediate check of if we need to update the wallet information (prices/balances)
-    checkUpdateWallet();
+    checkUpdateWallet(true);
     // Check every 60 seconds if we should update the wallet information
     setInterval(checkUpdateWallet, 60000);
     updateWalletOptions();
-    // Populate the oracle list
-    updateOracleList();
     // Populate the donation list
     updateDonationList();
 }
@@ -351,6 +358,7 @@ function resetWallet(){
     ls.removeItem('btcpayOrders');
     ls.removeItem('btcpayMatches');
     ls.removeItem('btcpayQueue');
+    ls.removeItem('taprootReveals');
     ss.removeItem('btcpayWallet');
     ss.removeItem('wallet');
     ss.removeItem('walletPassword');
@@ -365,6 +373,7 @@ function resetWallet(){
     FW.BTCPAY_ORDERS    = {};
     FW.BTCPAY_MATCHES   = {};
     FW.BTCPAY_QUEUE     = {};
+    FW.BTCPAY_INFLIGHT  = {};
     FW.BTCPAY_ORDERS    = {}
     FW.BASE_MARKETS     = FW.DEFAULT_MARKETS;
     FW.BASE_DISPENSERS  = FW.DEFAULT_DISPENSERS;
@@ -468,9 +477,9 @@ function addNewWalletAddress(net=1, type='normal'){
         var address = bitcoinjs.payments.p2wpkh({ pubkey: d.publicKey.toBuffer(), network: bitcoinjs.networks[netname] }).address;
         label = 'Segwit ' + label;
     }
-    // Support generating Taproot Addresses (Segwit)
+    // Support generating Taproot Addresses (BIP86-style key path P2TR from the same m/0'/0/i key)
     if(type=='taproot'){
-        // Coming soon
+        address = FWTaproot.addressFromPubkey(d.publicKey.toBuffer(), network);
         label = 'Taproot ' + label;
     }
     // Add the address to the wallet
@@ -798,11 +807,16 @@ function updateWalletOptions(){
     $('#settings-network').val(FW.WALLET_NETWORK);
     $('#settings-address-label').val(FW.WALLET_ADDRESS_LABEL);
     // Handle updating footer info
-    var net   = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet';
+    var net   = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',
         last  = ls.getItem('networkInfoLastUpdated') || '',
         block = (FW.NETWORK_INFO.network_info) ? FW.NETWORK_INFO.network_info[net].block_height : 'NA';
+    if(shouldRefreshNetworkInfo(last, Date.now()))
+        last = '';
     $('.footer-current-block').text('Block ' + numeral(block).format('0,0'));
-    $('.footer-last-updated').html('Last updated <span data-livestamp='  + last.substr(0,last.length-3) + ' class="nowrap"></span>');
+    if(last=='')
+        $('.footer-last-updated').text('Last updated NA');
+    else
+        $('.footer-last-updated').html('Last updated <span data-livestamp='  + last.substr(0,last.length-3) + ' class="nowrap"></span>');
     $('.footer-current-price').text('$' + numeral(getAssetPrice('XCP')).format('0,0.00') + ' USD');
     var info = getWalletAddressInfo(FW.WALLET_ADDRESS);
     if(info.type==3){
@@ -851,7 +865,7 @@ function getAssetPrice(id, full){
 
 // Handle retrieving asset information from explorer and handing the data to a callback function
 // We cache the information between blocks to reduce the number of duplicate API calls
-function getAssetInfo(asset, callback, force){
+function getAssetInfo(asset, callback, force, errorCallback){
     var net    = (FW.WALLET_NETWORK==2)  ? 'testnet' : 'mainnet',
         block  = (FW.NETWORK_INFO.network_info) ? FW.NETWORK_INFO.network_info[net].block_height : 1,
         data   = FW.ASSET_INFO[asset] || false,
@@ -861,13 +875,15 @@ function getAssetInfo(asset, callback, force){
     if(!FW.ASSET_INFO[asset])
         FW.ASSET_INFO[asset] = {}
     if(update){
-        $.getJSON(FW.EXPLORER_API + '/api/asset/' + asset, function( o ){
+        var request = $.getJSON(FW.EXPLORER_API + '/api/asset/' + asset, function( o ){
             o.block = block;
             o.collapsed = data.collapsed;
             FW.ASSET_INFO[asset] = o;
             if(typeof callback === 'function')
                 callback(o);
         });
+        if(typeof errorCallback === 'function')
+            request.fail(errorCallback);
     } else {
         callback(data);
     }
@@ -898,8 +914,8 @@ function getAssetReputationInfo(asset, callback, force){
 }
 
 // Check if wallet price/balance info should be updated
-function checkUpdateWallet(){
-    updateNetworkInfo();
+function checkUpdateWallet(forceNetworkInfo){
+    updateNetworkInfo(forceNetworkInfo);
     checkBtcpayTransactions();
     var addr = getWalletAddress();
     if(addr){
@@ -1149,18 +1165,17 @@ function autoBtcpay(network, o){
         fee     = FW.NETWORK_INFO.fee_info.optimal, // Use high priority fee for order matches
         size    = 350,                              // 1 input is about 300 bytes... (TODO - Get actual tx size via pre-flight check)
         fee_sat = getSatoshis(((fee / 1000) * size) * 0.00000001);
+    if(!(a||b) || !FreeWalletDex.claimBtcpay(FW.BTCPAY_INFLIGHT, network, o))
+        return;
     // Check status of the wallet and hot-swap wallet into place if needed
     if(a==null){
-        // If no wallet/btcpayWallet is found, bail out
-        if(b==null){
-            return;
-        } else {
-            ss.setItem('wallet',b);
-            c = true;
-        }
+        ss.setItem('wallet',b);
+        c = true;
     }
     // Handle automatically creating/signing/broadcasting the BTCpay tx
     cpBtcpay(network, o.source, id, fee_sat, function(tx){
+        if(!FreeWalletDex.completeBtcpay(FW.BTCPAY_INFLIGHT, network, o))
+            return;
         // Only proceed if we have a valid tx hash for the broadcast tx... otherwise leave in queue so we can try again
         if(tx){
             dialogMessage('<i class="fa fa-lg fa-check"></i> BTCPay Successful', '<center>Your BTC payment has been broadcast to the network and your order should complete shortly.' +
@@ -1231,14 +1246,32 @@ function updateBTCBalance(address, callback){
     });
 }
 
+// Convert an Esplora address response into its total balance in satoshis
+function getEsploraBalance(o){
+    if(!o || !o.chain_stats || !o.mempool_stats)
+        return false;
+    var fields = [
+        o.chain_stats.funded_txo_sum,
+        o.chain_stats.spent_txo_sum,
+        o.mempool_stats.funded_txo_sum,
+        o.mempool_stats.spent_txo_sum
+    ];
+    if(!fields.every(function(value){ return typeof value === 'number'; }))
+        return false;
+    return fields[0] - fields[1] + fields[2] - fields[3];
+}
+
 // Handle getting BTC balance (in satoshis) from various sources
 function getBTCBalance(address, source, callback){
     var addr = (address) ? address : FW.WALLET_ADDRESS,
         bal  = false; // BTC Balance or false for failure
     // BlockCypher
     if(source=='blockcypher'){
-        var net = (FW.WALLET_NETWORK==2) ? 'test3' : 'main';
-        $.getJSON('https://api.blockcypher.com/v1/btc/' + net + '/addrs/' + addr + '/balance', function( o ){
+        if(FW.WALLET_NETWORK==2){
+            callback(bal);
+            return;
+        }
+        $.getJSON('https://api.blockcypher.com/v1/btc/main/addrs/' + addr + '/balance', function( o ){
             if(typeof o.balance === 'number')
                 bal = o.balance + o.unconfirmed_balance;
         }).always(function(){
@@ -1246,19 +1279,18 @@ function getBTCBalance(address, source, callback){
         });
     // Blockstream
     } else if(source=='blockstream'){
-        var net = (FW.WALLET_NETWORK==2) ? '/testnet' : '';
-        $.getJSON('https://blockstream.info' + net + '/api/address/' + addr, function( o ){
-            if(typeof o.confirmed_balance === 'number')
-                bal = o.confirmed_balance + o.mempool_balance;
+        var url = (FW.WALLET_NETWORK==2) ? 'https://blockstream.info/testnet4/api' : 'https://blockstream.info/api';
+        $.getJSON(url + '/address/' + addr, function( o ){
+            bal = getEsploraBalance(o);
         }).always(function(){
             callback(bal);
         });
-    // Chain.so
+    // SoChain (formerly Chain.so)
     } else if(source=='chain.so'){
         var net = (FW.WALLET_NETWORK==2) ? 'BTCTEST' : 'BTC';
-        $.getJSON('https://chain.so/api/v2/get_address_balance/' + net + '/' + addr, function( o ){
+        $.getJSON('https://sochain.com/api/v3/balance/' + net + '/' + addr, function( o ){
             if(o.status=='success')
-                bal = (parseFloat(o.data.confirmed_balance) + parseFloat(o.data.unconfirmed_balance)) * 100000000;
+                bal = (parseFloat(o.data.confirmed) + parseFloat(o.data.unconfirmed)) * 100000000;
         }).always(function(){
             callback(bal);
         });
@@ -1388,8 +1420,11 @@ function getBTCHistory(address, source, callback){
         data = false; // Array of history transactions
     // BlockCypher - Last 50 transactions
     if(source=='blockcypher'){
-        var net = (FW.WALLET_NETWORK==2) ? 'test3' : 'main';
-        $.getJSON('https://api.blockcypher.com/v1/btc/' + net + '/addrs/' + addr + '/full?limit=50', function( o ){
+        if(FW.WALLET_NETWORK==2){
+            callback(data);
+            return;
+        }
+        $.getJSON('https://api.blockcypher.com/v1/btc/main/addrs/' + addr + '/full?limit=50', function( o ){
             if(o.txs){
                 data = [];
                 o.txs.forEach(function(tx){
@@ -1422,8 +1457,8 @@ function getBTCHistory(address, source, callback){
     }
     // Blockstream - Last 25 transactions
     if(source=='blockstream'){
-        var net = (FW.WALLET_NETWORK==2) ? '/testnet' : '';
-        $.getJSON('https://blockstream.info' + net + '/api/address/' + addr + '/txs', function( o ){
+        var url = (FW.WALLET_NETWORK==2) ? 'https://blockstream.info/testnet4/api' : 'https://blockstream.info/api';
+        $.getJSON(url + '/address/' + addr + '/txs', function( o ){
             if(o instanceof Array){
                 data = [];
                 o.forEach(function(tx){
@@ -1449,34 +1484,22 @@ function getBTCHistory(address, source, callback){
             callback(data);
         });
     }
-    // Chain.so - uses FIFO and requires multiple calls, so not really helpful, but useful as a last resort
+    // SoChain (formerly Chain.so) - Last 10 transactions
     if(source=='chain.so'){
         var net = (FW.WALLET_NETWORK==2) ? 'BTCTEST' : 'BTC';
-        $.getJSON('https://chain.so/api/v2/get_tx_received/' + net + '/' + addr, function( o ){
+        $.getJSON('https://sochain.com/api/v3/transactions/' + net + '/' + addr, function( o ){
             if(o.status=='success'){
                 data = [];
-                o.data.txs.forEach(function(tx){
+                o.data.transactions.forEach(function(tx){
                     data.push({
-                        hash: tx.txid,
+                        hash: tx.hash,
                         timestamp: tx.time,
-                        quantity: tx.value
-                    });                    
+                        quantity: tx.balance_change
+                    });
                 });
             }
         }).always(function(){
-            $.getJSON('https://chain.so/api/v2/get_tx_spent/' + net + '/' + addr, function( o ){
-                if(o.status=='success'){
-                    o.data.txs.forEach(function(tx){
-                        data.push({
-                            hash: tx.txid,
-                            timestamp: tx.time,
-                            quantity: '-' + tx.value
-                        });                    
-                    });
-                }
-            }).always(function(){
-                callback(data);
-            });
+            callback(data);
         });
     }
 }
@@ -1646,11 +1669,17 @@ function getAddressHistory(address, asset=''){
     return info;
 }
 
+// Determine whether cached network information is missing, stale, or invalid
+function shouldRefreshNetworkInfo(last, now){
+    var timestamp = Number(last),
+        maxAge = 300000; // 5 minutes
+    return !isFinite(timestamp) || timestamp <= 0 || timestamp > now || timestamp + maxAge <= now;
+}
+
 // Handle updating basic wallet information via a call to explorer API
 function updateNetworkInfo( force ){
-    var last = ls.getItem('networkInfoLastUpdated') || 0,
-        ms   = 300000; // 5 minutes
-    if((parseInt(last) + ms)  <= Date.now() || force ){
+    var last = ls.getItem('networkInfoLastUpdated') || 0;
+    if(shouldRefreshNetworkInfo(last, Date.now()) || force ){
         // BTC/USD Price
         $.getJSON( FW.EXPLORER_API + '/api/network', function( data ){
             if(data){
@@ -1675,7 +1704,9 @@ function cbError(o, msg, callback){
 }
 
 // Convert an amount to satoshis
-function getSatoshis(amount){
+function getSatoshis(amount, divisible){
+    if(typeof divisible === 'boolean')
+        return FreeWalletDex.toProtocolQuantity(amount, divisible);
     var num = numeral(amount);
     if(/\./.test(amount))
         num.multiply(100000000);
@@ -1732,6 +1763,9 @@ function getPrivateKey(network, address, prepend=false){
                     priv = d.privateKey.toWIF();
                     if(prepend)
                         priv = prependStr + priv;
+                } else if(FWTaproot.isTaprootAddress(address) && FWTaproot.addressFromPubkey(d.publicKey.toBuffer(), network)==address){
+                    // Handle generating the Taproot address
+                    priv = d.privateKey.toWIF();
                 }
             } else {
                 priv = d.privateKey.toWIF();
@@ -2472,18 +2506,38 @@ function array2Object(arr){
 
 // Handle extracting error message from Counterparty API response 
 function getCpErrorMessage(o, defaultMessage){
-    var msg = defaultMessage;
-    // If we have responseJSON, use it
-    if(o && o.responseJSON)
-        o = o.responseJSON;
-    if(o && o.error){
-        if(o.error.data && o.error.data.message){
-            msg = o.error.data.message;
-        } else if(o.error.message){
-            msg = o.error.message;
-        } else {
-            msg = o.error;
+    var response = (o && o.responseJSON) ? o.responseJSON : o,
+        msg = false,
+        status = (o && typeof o.status === 'number' && o.status > 0) ? 'HTTP ' + o.status : '';
+
+    function extractMessage(value){
+        if(typeof value === 'string')
+            return value;
+        if(Array.isArray(value))
+            return value.map(extractMessage).filter(Boolean).join('; ');
+        if(value && typeof value === 'object'){
+            if(value.data && value.data.message)
+                return extractMessage(value.data.message);
+            return extractMessage(value.message || value.error || value.reason);
         }
+        return false;
+    }
+
+    if(response)
+        msg = extractMessage(response.error || response.message || response.errors);
+    if(!msg && o && o.responseText)
+        msg = extractMessage(o.responseText);
+    if(msg){
+        msg = msg.trim().replace(/\b(?:0x)?[0-9a-f]{128,}\b/gi, '[transaction data omitted]');
+        if(msg=='[transaction data omitted]')
+            msg = false;
+    }
+    msg = msg || defaultMessage;
+    if(status){
+        if(o.statusText)
+            status += ' ' + o.statusText;
+        if(msg.indexOf(status)==-1)
+            msg += ' (' + status + ')';
     }
     return msg;
 }
@@ -2636,6 +2690,11 @@ function cpIssuance(network, source, asset, quantity, divisible, description, de
     // Create unsigned send transaction
     createIssuance(network, source, asset, quantity, divisible, description, destination, fee, reset, function(o){
         var tx = getRawTransaction(o);
+        // Handle the Taproot envelope encoding (commit and reveal)
+        if(tx && isTaprootEnvelope(o)){
+            cpTaprootEnvelope(network, source, o, cb);
+            return;
+        }
         if(tx){
             updateTransactionStatus('pending', 'Signing counterparty transaction...');
             // Sign the transaction
@@ -2708,6 +2767,11 @@ function cpBroadcast(network, source, text, value, feed_fee, timestamp, fee, cal
     // Create unsigned send transaction
     createBroadcast(network, source, text, value, feed_fee, timestamp, fee, function(o){
         var tx = getRawTransaction(o);
+        // Handle the Taproot envelope encoding (commit and reveal)
+        if(tx && isTaprootEnvelope(o)){
+            cpTaprootEnvelope(network, source, o, cb);
+            return;
+        }
         if(tx){
             updateTransactionStatus('pending', 'Signing counterparty transaction...');
             // Sign the transaction
@@ -3232,7 +3296,8 @@ function createMultiSend(network, source, destination, memos, memos_are_hex, ass
 // Handle creating issuance transaction
 function createIssuance(network, source, asset, quantity, divisible, description, destination, fee, reset, callback){
     // console.log('createIssuance=', network, source, asset, quantity, divisible, description, destination, fee, callback);
-    var data = {
+    var metadata = FreewalletTransactionHelpers.getIssuanceMetadata(description),
+        data = {
         type: 'GET',
         endpoint: '/v2/addresses/' + source + '/compose/issuance',
         params: {
@@ -3241,15 +3306,17 @@ function createIssuance(network, source, asset, quantity, divisible, description
             divisible: (divisible) ? true : false,
             transfer_destination: (destination) ? destination : null,
             reset: (reset) ? true : false,
-            lock: (description=='LOCK') ? true : false,
+            lock: metadata.lock,
             exact_fee: parseInt(fee)
         },
         jsonrpc: "2.0",
         id: 0
     };
     // Include description only if it is given
-    if(description!=null && description!='LOCK')
-        data.params.description = description;
+    if(metadata.includeDescription)
+        data.params.description = metadata.description;
+    // Use the Taproot envelope encoding if the form asks for it
+    setDataEncodingParams(data, source, fee);
     cpRequest(network, data, function(o){
         if(typeof callback === 'function')
             callback(o);
@@ -3295,6 +3362,8 @@ function createBroadcast(network, source, text, value, feed_fee, timestamp, fee,
         jsonrpc: "2.0",
         id: 0
     };
+    // Use the Taproot envelope encoding if the form asks for it
+    setDataEncodingParams(data, source, fee);
     cpRequest(network, data, function(o){
         if(typeof callback === 'function')
             callback(o);
@@ -3562,6 +3631,11 @@ function signTransaction(network, source, destination, unsignedTx, callback){
             if(callback)
                 callback(signedTx);
         }
+        // Handle signing Taproot (P2TR) sources on the separate bitcoinjs6 path
+        if(FWTaproot.isTaprootAddress(source)){
+            signTaprootTransaction(net, unsignedTx, cwKey.getWIF(), cb);
+            return;
+        }
         // Check if any of the addresses are bech32
         var sourceIsBech32 = isBech32(source);
         var hasDestBech32  = destination.reduce((p, x) => p || isBech32(x), false);
@@ -3669,6 +3743,220 @@ function signTransaction(network, source, destination, unsignedTx, callback){
         }
     }
 }
+
+// Handle signing a transaction that spends Taproot (P2TR) inputs
+// The composed version, locktime, sequences and outputs are kept; BIP341 needs every input's script and amount,
+// so every parent transaction is fetched through the v2 API (getTx) and checked against its txid
+function signTaprootTransaction(network, unsignedTx, wif, callback){
+    var cb      = (typeof callback === 'function') ? callback : function(){},
+        parents = {},
+        txids   = false;
+    try {
+        txids = FWTaproot.inputTxids(unsignedTx);
+    } catch(e){
+        cb(e, false);
+        return;
+    }
+    var left = txids.length;
+    if(!left){
+        cb(new Error('Transaction has no inputs'), false);
+        return;
+    }
+    txids.forEach(function(txid){
+        getTx(network, txid, function(info){
+            if(info && info.hex)
+                parents[txid] = info.hex;
+            left--;
+            if(left==0){
+                var signed = false;
+                try {
+                    var prevouts = FWTaproot.prevoutsFromParents(unsignedTx, parents);
+                    signed = FWTaproot.signTransaction(unsignedTx, prevouts, wif, network).hex;
+                } catch(e){
+                    cb(e, false);
+                    return;
+                }
+                cb(false, signed);
+            }
+        });
+    });
+}
+
+// Check if the Taproot envelope encoding can be used for a source address (software Taproot or Segwit key)
+function canUseTaprootEnvelope(source){
+    if(!source || isHardwareWallet(source))
+        return false;
+    var info = getWalletAddressInfo(source);
+    if(info && info.type==3)
+        return false;
+    return FWTaproot.isTaprootAddress(source) || isBech32(source);
+}
+
+// Get the data encoding the current form asks for ('' = let the API choose, 'taproot' = Taproot envelope)
+function getDataEncoding(source){
+    var el = $('#data-encoding');
+    if(!el.length || el.val()!='taproot')
+        return '';
+    return (canUseTaprootEnvelope(source)) ? 'taproot' : '';
+}
+
+// Handle asking compose for the Taproot envelope encoding
+// Note: with encoding=taproot the API prices the reveal from sat_per_vbyte (an exact_fee makes it fall back to its default rate)
+function setDataEncodingParams(data, source, fee){
+    if(getDataEncoding(source)!='taproot')
+        return data;
+    var size = parseInt($('#tx-size').val()) || 0,
+        rate = (size > 0 && fee > 0) ? Math.max(1, Math.round(fee / size)) : 1;
+    delete data.params.exact_fee;
+    data.params.encoding      = 'taproot';
+    data.params.sat_per_vbyte = rate;
+    return data;
+}
+
+// Check if a compose response is a Taproot envelope (commit plus reveal)
+function isTaprootEnvelope(o){
+    return !!(o && o.result && o.result.reveal_rawtransaction && o.result.envelope_script);
+}
+
+// Handle signing and broadcasting a Taproot envelope: sign the commit, sign the reveal (script path), broadcast commit then reveal
+function cpTaprootEnvelope(network, source, o, callback){
+    var cb  = (typeof callback === 'function') ? callback : false,
+        r   = o.result,
+        net = (network=='testnet') ? 'testnet' : 'mainnet';
+    updateTransactionStatus('pending', 'Signing counterparty transaction...');
+    signTransaction(network, source, source, r.rawtransaction, function(signedCommit){
+        if(!signedCommit){
+            updateTransactionStatus('error', 'Error signing transaction!');
+            cbError(false, 'Error signing transaction!', cb);
+            return;
+        }
+        var reveal = false;
+        try {
+            var wif = new CWPrivateKey(getPrivateKey(net, source)).getWIF();
+            reveal = FWTaproot.signEnvelopeReveal({
+                revealHex:      r.reveal_rawtransaction,
+                commitHex:      signedCommit,
+                envelopeScript: r.envelope_script,
+                controlBlock:   r.reveal_control_block,
+                revealPubkey:   r.reveal_pubkey,
+                lockScript:     r.reveal_lock_scripts[0],
+                value:          r.reveal_inputs_values[0]
+            }, wif, net);
+        } catch(e){
+            console.log('error =', e);
+            updateTransactionStatus('error', 'Error signing transaction!');
+            cbError(false, 'Error signing transaction!', cb);
+            return;
+        }
+        // Keep the signed reveal before the commit goes out, so it can be sent again if its broadcast fails
+        saveTaprootReveal(net, source, reveal);
+        updateTransactionStatus('pending', 'Broadcasting counterparty transaction...');
+        broadcastTransaction(network, signedCommit, function(commitTxid){
+            if(!commitTxid){
+                removeTaprootReveal(reveal.txid);
+                updateTransactionStatus('error', 'Error broadcasting transaction!');
+                cbError(false, 'Error while trying to broadcast transaction', cb);
+                return;
+            }
+            sendTaprootReveal(net, reveal.hex, 3, function(revealTxid, error){
+                if(revealTxid){
+                    removeTaprootReveal(reveal.txid);
+                    updateTransactionStatus('success', 'Transaction signed and broadcast!');
+                    if(cb)
+                        cb(revealTxid);
+                } else {
+                    // The signed reveal stays saved; retryTaprootReveals() keeps sending it
+                    console.log('Taproot envelope reveal not accepted yet', reveal.txid, 'commit', commitTxid, error);
+                    var pendingMsg = 'Your transaction is still being confirmed by the network. FreeWallet will finish it automatically, so please do not send it again.';
+                    updateTransactionStatus('pending', pendingMsg);
+                    dialogMessage('FreeWallet', pendingMsg, false, true, function(){
+                        updateTransactionStatus('clear');
+                    });
+                    if(cb)
+                        cb();
+                }
+            });
+        });
+    });
+}
+
+// Handle saving a signed Taproot envelope reveal so it can be sent again later
+function saveTaprootReveal(network, source, reveal){
+    var list = getTaprootReveals().filter(function(item){ return item.txid!=reveal.txid; });
+    list.push({ network: network, source: source, txid: reveal.txid, hex: reveal.hex, commit: reveal.commitTxid, created: Date.now(), attempts: 0 });
+    ls.setItem('taprootReveals', JSON.stringify(list));
+}
+
+// Handle removing a Taproot envelope reveal once it is accepted
+function removeTaprootReveal(txid){
+    var list = getTaprootReveals().filter(function(item){ return item.txid!=txid; });
+    ls.setItem('taprootReveals', JSON.stringify(list));
+}
+
+// Get the list of signed Taproot envelope reveals that are waiting to be accepted
+function getTaprootReveals(){
+    var list = [];
+    try {
+        list = JSON.parse(ls.getItem('taprootReveals') || '[]');
+    } catch(e){
+    }
+    return (Array.isArray(list)) ? list : [];
+}
+
+// Handle sending a signed reveal through the Counterparty API node (its bitcoind holds the commit), with a few quiet retries
+// Note: counterparty-core 11.x takes POST /v2/bitcoin/transactions (its openapi lists GET, which some servers answer with 405)
+function sendTaprootReveal(network, hex, tries, callback, method){
+    var net  = (network=='testnet') ? 'testnet' : 'mainnet',
+        info = FW.WALLET_SERVER_INFO[net],
+        url  = ((info.ssl) ? 'https' : 'http') + '://' + info.host + ':' + info.port + '/v2/bitcoin/transactions',
+        txid = false;
+    try {
+        txid = bitcoinjs6.Transaction.fromHex(hex).getId();
+    } catch(e){
+    }
+    method = (method) ? method : 'POST';
+    $.ajax({
+        type: method,
+        url: url,
+        data: { signedhex: hex },
+        headers: { 'Authorization': 'Basic ' + $.base64.btoa(info.user + ':' + info.pass) },
+        complete: function(res){
+            var json  = res.responseJSON || {},
+                error = String(json.error || res.statusText || 'no response');
+            // A reveal that is already in the mempool or a block counts as sent
+            if(json.result || /already (in|known)|txn-already|already have/i.test(error)){
+                callback(txid || json.result, false);
+            } else if(res.status==405 && method=='POST'){
+                sendTaprootReveal(network, hex, tries, callback, 'GET');
+            } else if(tries > 1){
+                setTimeout(function(){ sendTaprootReveal(network, hex, tries - 1, callback); }, 5000);
+            } else {
+                callback(false, error);
+            }
+        }
+    });
+}
+
+// Handle re-sending any saved Taproot envelope reveals (kept for 30 days)
+function retryTaprootReveals(){
+    var maxAge = 30 * 24 * 60 * 60 * 1000;
+    getTaprootReveals().forEach(function(item){
+        if(Date.now() - item.created > maxAge){
+            removeTaprootReveal(item.txid);
+            return;
+        }
+        sendTaprootReveal(item.network, item.hex, 1, function(txid){
+            if(txid){
+                removeTaprootReveal(item.txid);
+                console.log('Taproot envelope reveal accepted', txid);
+            }
+        });
+    });
+}
+
+// Retry saved Taproot envelope reveals shortly after start and every few minutes
+setTimeout(retryTaprootReveals, 20000);
+setInterval(retryTaprootReveals, 180000);
 
 // Handle signing a transaction based on what type of address it is
 function signP2SHTransaction(network, source, destination, unsignedTx, callback){
@@ -3778,17 +4066,20 @@ function broadcastTransaction(network, tx, callback){
                 if(txid)
                     console.log('Broadcasted transaction hash=',txid);
             } else {
-                // If the request to explorer API failed, fallback to blockcypher API
-                var net = (network=='testnet') ? 'test3' : 'main',
-                    url  = 'https://api.blockcypher.com/v1/btc/'+ net +'/txs/push';
+                // If the request to explorer API failed, use a public Bitcoin broadcaster
+                var testnet = (network=='testnet'),
+                    url = testnet ? 'https://mempool.space/testnet4/api/tx' : 'https://api.blockcypher.com/v1/btc/main/txs/push';
                 $.ajax({
                     type: "POST",
                     url: url,
-                    data: JSON.stringify({ tx }),
+                    data: testnet ? tx : JSON.stringify({ tx }),
+                    contentType: testnet ? 'text/plain' : 'application/json',
+                    processData: false,
                     complete: function(o){
                         // Handle successful broadcast
-                        if(o && o.responseJSON && o.responseJSON.tx && o.responseJSON.tx.hash){
-                            var txid = o.responseJSON.tx.hash;
+                        var txid = (testnet && o && /^[0-9a-f]{64}$/i.test(o.responseText || '')) ? o.responseText :
+                                   (o && o.responseJSON && o.responseJSON.tx && o.responseJSON.tx.hash);
+                        if(txid){
                             if(callback)
                                 callback(txid);
                             if(txid)
@@ -3829,6 +4120,39 @@ function dialogMessage( title, message, error, closable, callback ){
                     callback();
             }
         }]                        
+    });
+}
+
+// Show the PartyWallet recommendation once per installed version
+function dialogPartyWallet(){
+    var version = (typeof nw !== 'undefined' && nw.App && nw.App.manifest) ? nw.App.manifest.version : '';
+    if(ls.getItem('partyWalletNoticeVersion') == version)
+        return;
+    BootstrapDialog.show({
+        type: 'type-default',
+        id: 'dialog-partywallet',
+        title: 'We recommend PartyWallet',
+        message: 'For the best experience going forward, we recommend PartyWallet. It supports Counterparty and Dogeparty in the same wallet, and you can import your FreeWallet passphrase or private keys in a few steps.',
+        closable: true,
+        closeByBackdrop: false,
+        onhidden: function(){
+            ls.setItem('partyWalletNoticeVersion', version);
+        },
+        buttons:[{
+            label: 'Get PartyWallet',
+            icon: 'fa fa-lg fa-fw fa-external-link',
+            cssClass: 'btn-primary',
+            action: function(){
+                if(is_nwjs())
+                    nw.Shell.openExternal('https://partywallet.io');
+            }
+        },{
+            label: 'Not now',
+            icon: 'fa fa-lg fa-fw fa-close',
+            action: function(msg){
+                msg.close();
+            }
+        }]
     });
 }
 
@@ -4410,7 +4734,7 @@ function dialogOrder(){
 }
 
 // 'Sign Message' dialog box
-function dialogSignMessage(){
+function dialogSignMessage(uriAction){
     // Make sure wallet is unlocked
     if(dialogCheckLocked('sign a message'))
         return;
@@ -4420,6 +4744,10 @@ function dialogSignMessage(){
         closeByBackdrop: false,
         title: '<i class="fa fa-fw fa-envelope"></i> Sign Message',
         message: $('<div></div>').load('html/sign/message.html'),
+        onhidden: function(){
+            if(uriAction)
+                finishURIAction();
+        }
     });
 }
 
@@ -4567,13 +4895,17 @@ function dialogCloseDispenser(){
 
 
 // Confirm with user that they want to perform a callback to a remote server
-function dialogConfirmCallback(data){
+function dialogConfirmCallback(uriAction){
     BootstrapDialog.show({
         type: 'type-default',
         id: 'dialog-confirm-callback',
         closeByBackdrop: false,
         title: '<i class="fa fa-fw fa-question-circle"></i> Send data to remote server?',
-        message: $('<div></div>').load('html/callback.html')
+        message: $('<div></div>').load('html/callback.html'),
+        onhidden: function(){
+            if(uriAction)
+                finishURIAction();
+        }
     }); 
 }
 
@@ -5045,6 +5377,25 @@ function getUrlHostname(url){
     return host;
 }
 
+// Serialize URI dialogs and retain the newest event while one is open
+function beginURIAction(data){
+    if(FW.URI_DIALOG_ACTIVE){
+        FW.URI_PENDING = data;
+        return false;
+    }
+    FW.URI_DIALOG_ACTIVE = true;
+    return true;
+}
+
+function finishURIAction(){
+    FW.URI_DIALOG_ACTIVE = false;
+    if(FW.URI_PENDING){
+        var data = FW.URI_PENDING;
+        FW.URI_PENDING = null;
+        setTimeout(function(){ processURIData(data); }, 0);
+    }
+}
+
 // Handle processing any URI data that is passed
 function processURIData(data){
     if(data){
@@ -5096,6 +5447,8 @@ function processURIData(data){
                 // Check if wallet is locked... if so, notify user that they have to unlock wallet
                 if(dialogCheckLocked('sign a message', cb))
                     return;
+                if(!beginURIAction(data))
+                    return;
                 if(o.callback){
                     // Use given address or default to current address
                     var addr = (o.address) ? o.address : FW.WALLET_ADDRESS,
@@ -5109,11 +5462,13 @@ function processURIData(data){
                             o.signature = sig;
                             // Confirm with user that they want to perform callback to remote server
                             FW.DIALOG_DATA = o;
-                            dialogConfirmCallback();
+                            dialogConfirmCallback(true);
                         } else {
+                            finishURIAction();
                             dialogMessage('Error','Error while trying to sign message!', true);
                         }
                     } else {
+                        finishURIAction();
                         dialogMessage('Error','Unable to sign message with given address!', true);
                     }
                 } else {
@@ -5121,7 +5476,7 @@ function processURIData(data){
                     FW.DIALOG_DATA = {
                         message: o.message || '',
                     }
-                    dialogSignMessage();
+                    dialogSignMessage(true);
                 }
             }
             // Show 'Broadcast' dialog box and pass message to broadcast
@@ -5228,6 +5583,23 @@ function autoCollapseTabs(rerun=false){
         autoCollapseTabs(true);
 }
 
+// Calculate how many market rows fit in whichever markets view is currently present.
+function getMarketsRowCount(){
+    var el, offset, row;
+    if($('#markets-small').length){
+        el = $('#market-sidemenu-container');
+        offset = 380;
+        row = 25;
+    } else if($('#markets').length){
+        el = $('#markets');
+        offset = 110;
+        row = 31;
+    } else {
+        return null;
+    }
+    return FreeWalletDex.getRowCount(el.height(), offset, row);
+}
+
 // Handle updating the base market pairs
 function updateBaseMarkets(force){
     var last   = FW.EXCHANGE_MARKETS['last_updated'] || 0,
@@ -5278,8 +5650,11 @@ function updateMarkets(market, page, full, callback){
 // Handle initializing/updating the markets tables
 function updateMarketsView(market){
     var small = ($('#markets-small').length) ? true : false,
-        table = $('#' + market + ' table.datatable').DataTable(FW.MARKETS_DATATABLE_CONFIG),
+        el    = $('#' + market + ' table.datatable'),
         rows  = getMarketsRowCount();
+    if(!el.length || rows===null)
+        return;
+    var table = el.DataTable(FW.MARKETS_DATATABLE_CONFIG);
     // Define some random records/data for testing
     var data = [];
     // Handle looking up all market pairs for the given market
@@ -5329,17 +5704,35 @@ function removeMarket(market){
 // Handle opening a market for viewing
 function openMarket(market, win){
     // console.log('openMarket market, win=',market,win);
-    // Stash market data so we can easily reference when market loads
-    FW.DIALOG_DATA = {
-        market: market
-    };
-    // Open market in new window
-    if(win){
-
-    // Open market in exiting window
-    } else {
-        loadPage('market');
-    }
+    var assets = String(market).split('/'),
+        resolved = [],
+        remaining = assets.length,
+        failed = false;
+    if(assets.length!=2)
+        return;
+    assets.forEach(function(asset, idx){
+        getAssetInfo(asset, function(o){
+            if(failed)
+                return;
+            if(!FreeWalletDex.cacheAssetDivisibility(FW.ASSET_DIVISIBLE, asset, o)){
+                failed = true;
+                dialogMessage('Error', 'Unable to retrieve asset divisibility for ' + asset + '.', true);
+                return;
+            }
+            resolved[idx] = o.asset;
+            remaining--;
+            if(remaining==0){
+                FW.DIALOG_DATA = { market: resolved.join('/') };
+                if(!win)
+                    loadPage('market');
+            }
+        }, false, function(){
+            if(!failed){
+                failed = true;
+                dialogMessage('Error', 'Unable to retrieve asset divisibility for ' + asset + '.', true);
+            }
+        });
+    });
 }
 
 
@@ -5374,6 +5767,15 @@ function updateMarketBalancesView(){
     $('#sell-balance').val(numeral(balA).format('0,0.00000000'));
 }   
 
+function updateMarketDivisibilityState(market, error){
+    var ready = FreeWalletDex.getMarketFormats(market, FW.ASSET_DIVISIBLE)!==null;
+    if(market==FW.MARKET_NAME)
+        $('#market-buy-form button[type="submit"], #market-sell-form button[type="submit"]').prop('disabled', !ready);
+    if(error && market==FW.MARKET_NAME)
+        dialogMessage('Error', 'Unable to retrieve divisibility for ' + error + '. Order entry remains disabled.', true);
+    return ready;
+}
+
 // Handle updating/displaying market information
 function updateMarket(market, force){
     var net    = (FW.WALLET_NETWORK==2)  ? 'testnet' : 'mainnet',
@@ -5384,6 +5786,7 @@ function updateMarket(market, force){
     // Initialize the market data cache
     if(!FW.MARKET_DATA[market])
         FW.MARKET_DATA[market] = {}
+    updateMarketDivisibilityState(market);
     //  Update the buy/sell asset balances
     updateMarketBalancesView();    
     if(update){
@@ -5503,6 +5906,9 @@ function updateMarketBasicsView( market ){
 
 // Handle updating market 'Orderbook' view
 function updateMarketOrderbookView( market ){
+    var formats = FreeWalletDex.getMarketFormats(market, FW.ASSET_DIVISIBLE);
+    if(!formats)
+        return;
     var o = FW.MARKET_DATA[market].orderbook;
     // Update the market depth chart
     updateMarketDepthChart(market, o);
@@ -5545,16 +5951,15 @@ function updateMarketOrderbookView( market ){
         },
         drawCallback: function( settings ){
             // Display total amount 
-            $('#orderbook-sells .total-amount').text(numeral(asks).format('0,0.00000000'));
+            $('#orderbook-sells .total-amount').text(numeral(asks).format(formats.amount));
             // Set default buy price  (lowest sell order)
             $('#buy-price').val(ask);
         },
         createdRow: function( row, data, idx ){
-            var fmt = '0,0.00000000'
-            $('td', row).eq(0).text(numeral(data[0]).format(fmt));
-            $('td', row).eq(1).text(numeral(data[1]).format(fmt));
-            $('td', row).eq(2).text(numeral(data[2]).format(fmt));
-            $('td', row).eq(3).text(numeral(data[3]).format(fmt));
+            $('td', row).eq(0).text(numeral(data[0]).format(formats.price));
+            $('td', row).eq(1).text(numeral(data[1]).format(formats.amount));
+            $('td', row).eq(2).text(numeral(data[2]).format(formats.total));
+            $('td', row).eq(3).text(numeral(data[3]).format(formats.total));
         }
     });
     // Initialize the buy orders table
@@ -5574,22 +5979,24 @@ function updateMarketOrderbookView( market ){
         },
         drawCallback: function( settings ){
             // Display total amount
-            $('#orderbook-buys .total-amount').text(numeral(bids).format('0,0.00000000'));
+            $('#orderbook-buys .total-amount').text(numeral(bids).format(formats.total));
             // Set default sell price (highest buy order)
             $('#sell-price').val(bid);
         },
         createdRow: function( row, data, idx ){
-            var fmt = '0,0.00000000'
-            $('td', row).eq(0).text(numeral(data[0]).format(fmt));
-            $('td', row).eq(1).text(numeral(data[1]).format(fmt));
-            $('td', row).eq(2).text(numeral(data[2]).format(fmt));
-            $('td', row).eq(3).text(numeral(data[3]).format(fmt));
+            $('td', row).eq(0).text(numeral(data[0]).format(formats.price));
+            $('td', row).eq(1).text(numeral(data[1]).format(formats.amount));
+            $('td', row).eq(2).text(numeral(data[2]).format(formats.total));
+            $('td', row).eq(3).text(numeral(data[3]).format(formats.total));
         }
     });
 }
 
 // Handle updating market history view
 function updateMarketHistoryView(market, address){
+    var formats = FreeWalletDex.getMarketFormats(market, FW.ASSET_DIVISIBLE);
+    if(!formats)
+        return;
     var info = FW.MARKET_DATA[market],
         o    = (address) ? info.trades : info.history,
         data = [];
@@ -5621,13 +6028,12 @@ function updateMarketHistoryView(market, address){
             emptyTable: "No trades found"
         },
         createdRow: function( row, data, idx ){
-            var fmt = '0,0.00000000'
             var cls = (data[1]=='sell') ? 'red' : 'green';
             $('td', row).eq(0).html('<a href="' + FW.EXPLORER_API + '/tx/' + data[5] + '" target="_blank">' + moment.unix(data[0]).format('MM/DD/YY HH:mm') + '</a>');
             $('td', row).eq(1).removeClass('red green').addClass(cls);
-            $('td', row).eq(2).text(numeral(data[2]).format(fmt));
-            $('td', row).eq(3).text(numeral(data[3]).format(fmt));
-            $('td', row).eq(4).text(numeral(data[4]).format(fmt));
+            $('td', row).eq(2).text(numeral(data[2]).format(formats.price));
+            $('td', row).eq(3).text(numeral(data[3]).format(formats.amount));
+            $('td', row).eq(4).text(numeral(data[4]).format(formats.total));
         }
     });
 }
@@ -5639,9 +6045,8 @@ function updateMarketAssetInfo(market){
         var sel = '#asset' + (idx+1) + '-info';
         // Handle requesting asset info
         getAssetInfo(asset, function(o){
-            if(o.asset){
+            if(o.asset && FreeWalletDex.cacheAssetDivisibility(FW.ASSET_DIVISIBLE, asset, o)){
                 // Set quick reference flag divisibiliy
-                FW.ASSET_DIVISIBLE[o.asset] = o.divisible;
                 // FW['ASSET' + (idx+1) + '_DIVISIBLE'] = o.divisible;
                 var fmt    = (o.divisible) ? '0,0.00000000' : '0,0',
                     lock   = $(sel + ' .supply-lock'),
@@ -5660,8 +6065,20 @@ function updateMarketAssetInfo(market){
                 usd.text(numeral(o.estimated_value.usd).format('0,0.00'));
                 icon.attr('src',FW.EXPLORER_API + '/icon/' + asset + '.png');
                 more.attr('href',FW.EXPLORER_API + '/asset/' + asset);
+                if(updateMarketDivisibilityState(market)){
+                    if(FW.MARKET_DATA[market].orderbook)
+                        updateMarketOrderbookView(market);
+                    if(FW.MARKET_DATA[market].history)
+                        updateMarketHistoryView(market);
+                    if(FW.MARKET_DATA[market].trades)
+                        updateMarketHistoryView(market, FW.WALLET_ADDRESS);
+                    if(FW.MARKET_DATA[market].orders)
+                        updateMarketOrdersView(market, FW.WALLET_ADDRESS);
+                }
+            } else {
+                updateMarketDivisibilityState(market, asset);
             }
-        });
+        }, false, function(){ updateMarketDivisibilityState(market, asset); });
         // Handle requesting reputation info from coindaddy.io
         getAssetReputationInfo(asset, function(o){ 
             if(!o.error){
@@ -5681,6 +6098,9 @@ function updateMarketAssetInfo(market){
 // Handle updating 'my open orders' view
 function updateMarketOrdersView(market, address){
     // console.log('updateMarketOrders market,address=',market,address);
+    var formats = FreeWalletDex.getMarketFormats(market, FW.ASSET_DIVISIBLE);
+    if(!formats)
+        return;
     var o = FW.MARKET_DATA[market].orders;
     var data = [];
     $.each(o.data, function(idx, item){
@@ -5715,16 +6135,15 @@ function updateMarketOrdersView(market, address){
             $('[data-toggle="tooltip"]').tooltip({ html: true });
         },
         createdRow: function( row, data, idx ){
-            var fmt = '0,0.00000000',
-                cls = (data[1]=='sell') ? 'red' : 'green',
+            var cls = (data[1]=='sell') ? 'red' : 'green',
                 blk = 
                 txt = '<a data-toggle="tooltip" data-placement="right" title="Order expires at block #' + numeral(data[6]).format('0,0') + '"><i class="fa fa-lg fa-info-circle"></i></a>';
             txt += '<a href="' + FW.EXPLORER_API + '/tx/' + data[5] + '" target="_blank">' + moment.unix(data[0]).format('MM/DD/YY HH:mm') + '</a>';;
             $('td', row).eq(0).html(txt);
             $('td', row).eq(1).removeClass('red green').addClass(cls);
-            $('td', row).eq(2).text(numeral(data[2]).format(fmt));
-            $('td', row).eq(3).text(numeral(data[3]).format(fmt));
-            $('td', row).eq(4).text(numeral(data[4]).format(fmt));
+            $('td', row).eq(2).text(numeral(data[2]).format(formats.price));
+            $('td', row).eq(3).text(numeral(data[3]).format(formats.amount));
+            $('td', row).eq(4).text(numeral(data[4]).format(formats.total));
             $('td', row).eq(5).html('<a href="#" class="red cancel-button" data-toggle="tooltip" data-placement="left" title="Cancel" data-tx="' + data[7] + '"><i class="fa fa-lg fa-times-circle auto-width"></i></a>');
         }
     });
@@ -5817,11 +6236,10 @@ function updateMarketChartData(market, page, full, callback){
 
 // Handle calculating the number of rows we can fit on screen
 function getDispensersRowCount(){
-    var height = $('#dispensers-lists').height(),
-        offset = 110, // offset for header/footer
-        row    = 31,  // height of 1 row in data
-        rows   = parseInt((height - offset) / row);
-    return rows;
+    var el = $('#dispensers-lists');
+    if(!el.length)
+        return null;
+    return FreeWalletDex.getRowCount(el.height(), 110, 31);
 }
 
 // Handle adding a market tab and content table
@@ -5894,7 +6312,10 @@ function updateDispensersView(id, query, force){
             data.push([name, o.escrow_quantity, o.give_quantity, o.give_remaining, o.satoshi_price, o.status, o.tx_hash, asset, o.source]);
         });
         try {
-            var table = $(tid + ' table.datatable').DataTable(FW.DISPENSERS_DATATABLE_CONFIG);
+            var el = $(tid + ' table.datatable');
+            if(!el.length || rows===null)
+                return;
+            var table = el.DataTable(FW.DISPENSERS_DATATABLE_CONFIG);
         } catch(e){
             console.log('error e,table=',e,table);
         }
@@ -6253,17 +6674,6 @@ function getArrayItemByType(arr, type){
     });
     return rec;
 }
-
-// Function to handle returning specific record type from array
-function getArrayItemByType(arr, type){
-    rec = false;
-    arr.forEach(function(item){
-        if(item.type==type)
-            rec = item
-    });
-    return rec;
-}
-
 
 // Function to normalize JSON and display enhanced asset info
 function showExtendedAssetInfo(json){
@@ -6776,14 +7186,23 @@ function checkDonate(network, source, destination, unsignedTx){
     return unsignedTx;
 }
 
-// Function to handle generating transactions to determine actual tx size (used in fee estimation)
-function updateTransactionSize(additionalSize=0){
-    var submit = $('#btn-submit');
-    // Disable submit button and set flag to ignore clicks
+// Disable submission while transaction size inputs or estimates are pending
+function beginTransactionSizeUpdate(){
+    var request = FW.TRANSACTION_SIZE_GUARD.next(),
+        submit = $('#btn-submit');
     FW.IGNORE_SUBMIT = true;
     submit.addClass("disabled");
     updateTransactionStatus('pending', 'Calculating transaction fees...');
+    return request;
+}
+
+// Function to handle generating transactions to determine actual tx size (used in fee estimation)
+function updateTransactionSize(additionalSize=0){
+    var submit = $('#btn-submit'),
+        request = beginTransactionSizeUpdate();
     generateTransaction(function(o){
+        if(!FW.TRANSACTION_SIZE_GUARD.isCurrent(request))
+            return;
         if(o && o.result){
             var network = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',
                 source  = FW.WALLET_ADDRESS,
@@ -6793,6 +7212,8 @@ function updateTransactionSize(additionalSize=0){
             FW.ADS_DISABLE = true;
             // Sign the tx, so we can get the actual transaction size
             signTransaction(network, source, dest, rawtx, function(signedTx){
+                if(!FW.TRANSACTION_SIZE_GUARD.isCurrent(request))
+                    return;
                 var txHex = (signedTx) ? signedTx : rawtx;
                     tx    = bitcoinjs.Transaction.fromHex(txHex),
                     sz    = tx.virtualSize();
@@ -6813,6 +7234,7 @@ function updateTransactionSize(additionalSize=0){
                 submit.removeClass("disabled")
             });
         } else {
+            FW.ADS_DISABLE = false;
             updateTransactionStatus('clear');
             // Enable submit button and set flag to ignore clicks
             FW.IGNORE_SUBMIT = false;

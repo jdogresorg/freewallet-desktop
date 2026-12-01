@@ -234,6 +234,16 @@ CWBitcore.isValidAddress = function(val) {
 
     return p2pkh;
   } catch (err) {
+    // bech32m Taproot (bc1p/tb1p) addresses fail the bech32-only check above; accept them for the current network
+    return CWBitcore.isValidTaprootAddress(val);
+  }
+}
+
+CWBitcore.isValidTaprootAddress = function(val) {
+  try {
+    var net = (NETWORK && NETWORK.name == bitcore.Networks.testnet.name) ? "testnet" : "mainnet";
+    return (typeof FWTaproot !== "undefined") && FWTaproot.isTaprootAddress(val, net);
+  } catch (err) {
     return false;
   }
 }

@@ -92,7 +92,12 @@ function decodeXCPTransaction(network=null, tx=null, callback=null){
     // Decode the Transaction data
     if(isXCPTransaction(msg)){
         // Get the source address for this transaction
-        getSourceAddress(network, tx.vin[0], function(source){
+        getSourceAddress(network, tx.vin[0], function(source, error){
+            if(error){
+                if(typeof callback === 'function')
+                    callback(null, error);
+                return;
+            }
             // Strip off prefix        
             msg = msg.substring(16);
             // Extract Message Type

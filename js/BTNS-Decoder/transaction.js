@@ -16,9 +16,16 @@ function btcRequest(network, data, callback){
         data: JSON.stringify(data),
         dataType: 'json',
         crossDomain: true,
-        complete: function(o){
+        timeout: 15000,
+        complete: function(o, status){
+            var response = (o && o.responseJSON) ? o.responseJSON : null,
+                error = null;
+            if(status=='timeout')
+                error = 'Transaction lookup timed out.';
+            else if(status!='success' || !response)
+                error = 'Transaction lookup failed.';
             if(typeof callback === 'function')
-                callback(o.responseJSON);
+                callback(response, error);
         }
     });
 }
@@ -31,9 +38,9 @@ function getRawTransaction(network=null, tx_hash=null, callback=null){
         jsonrpc: "2.0",
         id: 0
     };
-    btcRequest(network, data, function(o){
+    btcRequest(network, data, function(o, error){
         if(typeof callback === 'function')
-            callback(o);
+            callback(o, error);
     });
 }
 
@@ -45,9 +52,9 @@ function decodeRawTransaction(network=null, tx_hex=null, callback=null){
         jsonrpc: "2.0",
         id: 0
     };
-    btcRequest(network, data, function(o){
+    btcRequest(network, data, function(o, error){
         if(typeof callback === 'function')
-            callback(o);
+            callback(o, error);
     });
 }
 
@@ -58,37 +65,72 @@ function decodeTransaction(network=null, tx_hash=null, callback=null){
         xcp: null,
         btns: null
     };
-    var cb = function(o){
+    var completed = false,
+        timeout = setTimeout(function(){
+            finish(null, 'Transaction decoding timed out.');
+        }, 20000);
+    var finish = function(result, error){
+        if(completed)
+            return;
+        completed = true;
+        clearTimeout(timeout);
+        if(typeof callback === 'function')
+            callback(result, error || null);
+    };
+    var cb = function(o, error){
+        if(error){
+            finish(null, error);
+            return;
+        }
         // Update tx object with BTC tx info
-        if(typeof o.results === "object")
-            tx.btc = o.results;
-        decodeXCPTransaction(network, tx.btc, function(xcp){ 
-            if(xcp){
-                tx.xcp = xcp;
-                tx.btns = decodeBTNSTransaction(xcp);
-            }
-            if(typeof callback === 'function')
-                callback(tx);
-        });
+        if(!o || !o.results || typeof o.results !== 'object'){
+            finish(null, 'Unable to decode the Bitcoin transaction.');
+            return;
+        }
+        tx.btc = o.results;
+        try {
+            decodeXCPTransaction(network, tx.btc, function(xcp, decodeError){
+                if(decodeError){
+                    finish(null, decodeError);
+                    return;
+                }
+                if(xcp){
+                    tx.xcp = xcp;
+                    tx.btns = decodeBTNSTransaction(xcp);
+                }
+                finish(tx);
+            });
+        } catch(e){
+            finish(null, 'Unable to decode the Counterparty transaction.');
+        }
     }
     // Make call to Bitcoin Core to decode the TX
-    if(tx_hash.length==64)
-        getRawTransaction(network, tx_hash, cb);
-    else
-        decodeRawTransaction(network, tx_hash, cb);
+    try {
+        if(tx_hash.length==64)
+            getRawTransaction(network, tx_hash, cb);
+        else
+            decodeRawTransaction(network, tx_hash, cb);
+    } catch(e){
+        finish(null, 'Unable to request transaction data.');
+    }
 }
 
 // Handle getting source address for a given transaction
 function getSourceAddress(network=null, vin=null, callback=null){
-    getRawTransaction(network, vin.txid, function(o){
-        var addr = false,
-            tx   = o.results;
+    getRawTransaction(network, vin.txid, function(o, error){
+        var addr = false;
+        if(error || !o || !o.results || !Array.isArray(o.results.vout)){
+            if(typeof callback === 'function')
+                callback(false, error || 'Previous transaction lookup failed.');
+            return;
+        }
+        var tx = o.results;
         tx.vout.forEach(function(out){
             if(vin.vout==out.n)
                 addr = out.scriptPubKey.address;
         });
         if(typeof callback === 'function')
-            callback(addr);
+            callback(addr, addr ? null : 'Previous transaction output was not found.');
     });
 }
 
