@@ -1,18 +1,45 @@
-Version 2.1.0 - November 30th, 2026
+Version 2.1.0 - December 2nd, 2026
 - Updated the Taproot library to bitcoinjs-lib 6.1.8 and made tooltips text-only to close Bootstrap XSS paths.
+- Gave the Windows app its wallet icon and name again instead of the NW.js defaults.
+- Prevented remote data, metadata, URLs, and error messages from injecting HTML.
+- Kept large DEX amounts exact and rejected invalid DEX and Multi Send quantities.
+- Kept BTC and XCP divisible on the DEX when explorers report BTC as indivisible.
+- Showed market reputation scores as reported and blank prices instead of errors when price data is missing.
+- Fixed Multi Send after failed asset lookups and second-transaction errors.
+- Added Multi Send from Taproot, Segwit, and legacy addresses.
+- Refused message signing from Taproot addresses instead of returning a legacy-style signature.
+- Kept full 64-bit transaction quantities exact in Verify.
+- Fixed dispenser prices containing multiple thousands separators.
+- Kept the wallet usable after an in-app reload.
+- Fixed link-driven testnet message signing.
+- Fixed watch-only fee estimates and explained why watch-only addresses have no private key.
+- Preserved typed token names and generated numeric names across the full valid uint64 range.
+- Kept empty token selectors, Create Dispenser, and Destroy usable when asset data is unavailable.
+- Rejected malformed settings amounts and restored locked settings controls.
+- Recovered from rate limits and missing explorer, asset, fee, price, and network data.
+- Paced startup balance requests and preserved known balances during retries.
+- Made Multi Send fee estimates include bare-multisig sigop costs and the selected fee rate.
+- Drew the Exchange depth chart when the order book loads before the chart.
+- Drew the Exchange price chart once its chart view loads, so it no longer stays blank.
+- Kept the Exchange charts looking as before on Highcharts 13 (light background in dark mode, readable text, normal candle widths).
+- Removed the unmaintained dispenser price oracle and its USD price box (#263).
+- Replaced the Change Wallet Address filter tabs with a search box, an address type dropdown and an address count.
+- Kept address search working when it contains characters such as ( and listed Ledger addresses only under Hardware.
+- Listed BTC before XCP whichever balance reply arrives first.
 - Fixed fee estimation opening the hardware wallet signer early (#203).
 - Stopped MPMA sends from hardware wallet addresses before a transaction is created (#124).
-- Preloaded balances for every wallet address (#39).
+- Kept balance refreshes to the active address, refreshing another address when it is selected and its balances are stale.
 - Updated the runtime to NW.js v0.121.0.
 - Updated jQuery, Bootstrap, CryptoJS, Highcharts, jQuery UI, Moment, async, bootstrap-select, and tiny-secp256k1.
 - Added Taproot addresses, sending to and from Taproot, and the Counterparty Taproot data encoding.
-- Fixed DEX divisibility, duplicate BTCpay and pair errors (#87, #89, #104, #194, #231).
-- Fixed MPMA divisibility, fee estimates for long descriptions, and lost descriptions on lock (#49, #190, #197, #242, #257).
-- Fixed dispenser close, dispenser prices, stale block data, Verify decoding and URI dialogs (#222, #224, #263, #268, #273, #275).
-- Fixed Tor fallbacks, broadcast error messages and the Exchange table paging (#40, #45, #270).
+- Fixed DEX divisibility, duplicate BTCpay, and pair errors (#87, #89, #104, #194, #231).
+- Fixed MPMA divisibility, long-description fee estimates, and lost descriptions on lock (#49, #190, #197, #242, #257).
+- Fixed dispenser close, dispenser prices, stale block data, Verify decoding, and URI dialogs (#222, #224, #263, #268, #273, #275).
+- Fixed Tor fallbacks, broadcast error messages, and Exchange table paging (#40, #45, #270).
 - Moved balance lookups to SoChain v3 and testnet lookups to testnet4 (#274).
-- macOS build is a notarized universal app for Apple Silicon and Intel.
-- Windows builds are unsigned with published SHA-256 checksums and also install on Windows on ARM.
+- Added an automated release check for unit tests, signing compatibility, pages, transaction composition, release files, and testnet flows.
+- Added reproducible release tooling and a notarized universal macOS build for Apple Silicon and Intel.
+- Added unsigned Windows builds with published SHA-256 checksums and Windows on ARM installation support.
 - Dropped the linux32 build because NW.js no longer ships it.
 
 Version 2.0.4 - August 1st, 2025
