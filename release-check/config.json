@@ -1,0 +1,39 @@
+{
+  "watchOnly": "1FWDonkMbC6hL64JiysuggHnUAw2CKWszs",
+  "issuer": {
+    "address": "1Lfm6jXgCQi8LvjpgFHa2F4hdr1uJVa5t4",
+    "asset": "COINDADDY"
+  },
+  "compose": {
+    "destination": "bc1q50kxp76j9l0k9jgwasvcz4mcz0v03fv2y5pdxx",
+    "secondDestination": "1FWBetKxYBmMDszTAkyK1VYC6gLxznzjMG",
+    "asset": "XCP",
+    "secondAsset": "PEPECASH"
+  },
+  "testnet": {
+    "bip39": true,
+    "sources": {
+      "legacy": "mpVq52aFg9oDs6pQA5zmhbS623SHccSsc4",
+      "segwit": "tb1qrwsx0wrnew8jv08qngtzw2s5zd0gmjsu2960lg",
+      "taproot": "tb1puzyq0nrrxpw975t0we884pgnzdw0nvzeyejgwl0srx6rz0vx8slq4pqhl3"
+    },
+    "forbiddenSources": [
+      "muiK8xsGRscw7S9cATx2ywEPiPjiVNAfmS"
+    ],
+    "tokenAsset": "A2019466855395247600",
+    "tokenQuantity": "1",
+    "feeRate": 5,
+    "minFeeRate": 3,
+    "exactFeeSatoshis": 2000,
+    "reserveSats": {
+      "single": 2000,
+      "multi": 6000,
+      "envelope": 3500
+    },
+    "totalSpendCap": 0.0004,
+    "amounts": {
+      "btcSend": 0.00001,
+      "taprootBtcSend": 0.00007
+    }
+  }
+}

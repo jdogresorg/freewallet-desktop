@@ -128,23 +128,11 @@ if [[ -n $notary_env ]]; then
   syspolicy_check distribution "$app_path"
 fi
 
-/usr/bin/ditto "$app_path" "$staging/dmg-root/$(basename "$app_path")"
-ln -s /Applications "$staging/dmg-root/Applications"
-hdiutil create -srcfolder "$staging/dmg-root" -volname "$dmg_name" -format UDZO "$dmg_path"
-codesign --force --timestamp --sign "$identity" "$dmg_path"
-
+# Package the stapled app into the drag-to-Applications DMG with the installer background
 if [[ -n $notary_env ]]; then
-  notarize_file "$dmg_path" "$staging/notary-dmg.json"
-  xcrun stapler staple "$dmg_path"
-  set +e
-  assessment=$(spctl -a -t open --context context:primary-signature -vv "$dmg_path" 2>&1)
-  assessment_exit=$?
-  set -e
-  printf '%s\n' "$assessment"
-  if [[ $assessment_exit -ne 0 || $assessment != *accepted* || $assessment != *'source=Notarized Developer ID'* ]]; then
-    printf 'The stapled DMG did not pass the notarized Developer ID assessment.\n' >&2
-    exit 1
-  fi
+  "$script_dir/make-dmg.sh" "$app_path" "$dmg_path" "$identity" --notarize "$notary_env"
+else
+  "$script_dir/make-dmg.sh" "$app_path" "$dmg_path" "$identity"
 fi
 
 printf 'Created signed DMG: %s\n' "$dmg_path"
