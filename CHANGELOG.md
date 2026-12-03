@@ -1,14 +1,33 @@
-Version 0.10.0 - November 30th, 2026
+Version 0.10.0 - December 2nd, 2026
 - Made tooltips text-only to close Bootstrap XSS paths.
+- Gave the Windows app its wallet icon and name again instead of the NW.js defaults.
+- Prevented remote data, metadata, URLs, and error messages from injecting HTML.
+- Kept DEX and Multi Send quantities exact and rejected values too large for the API.
+- Fixed Multi Send asset lookup failures, P2SH retries, and second-transaction errors.
+- Kept full 64-bit transaction quantities exact in Verify.
+- Kept the wallet usable after an in-app reload.
+- Fixed link-driven testnet message signing.
+- Fixed watch-only fee estimates and explained why watch-only addresses have no private key.
+- Moved BTC balances, history, broadcasts, and block height to current mainnet and testnet4 services.
+- Recovered from rate limits and missing explorer, asset, fee, price, and network data.
+- Preserved typed token names and generated numeric names across the full valid uint64 range.
+- Kept empty token selectors, Create Dispenser, and Destroy usable when asset data is unavailable.
+- Rejected malformed settings amounts and restored locked settings controls.
+- Kept fee estimation and forms usable when transaction size or network rates are unavailable.
+- Drew the Exchange depth chart when the order book loads before the chart.
+- Drew the Exchange price chart once its chart view loads, so it no longer stays blank.
+- Kept the Exchange charts looking as before on Highcharts 13 (light background in dark mode, readable text, normal candle widths).
 - Updated the runtime to NW.js v0.121.0.
-- Updated pinned application dependencies and added a reproducible package lock.
-- Added release tooling for macOS, Windows, and Linux builds.
-- Fixed DEX divisibility, automatic BTCpay duplication, and exchange table paging.
+- Updated pinned application dependencies and added an npm test command.
+- Fixed DEX divisibility, automatic BTCpay duplication, and Exchange table paging.
 - Fixed MPMA divisibility and preserved issuance descriptions when locking supply.
-- Fixed dispenser close prefill and dispenser oracle form behavior.
+- Fixed dispenser close prefill.
+- Removed the unmaintained dispenser price oracle.
+- Refused Send from watch-only addresses with an explanation.
 - Fixed stale block data, Verify decoding, URI dialogs, and broadcast error messages.
-- macOS build is a notarized universal app for Apple Silicon and Intel.
-- Windows builds are unsigned with published SHA-256 checksums and also install on Windows on ARM.
+- Added an automated release check for unit tests, signing compatibility, pages, transaction composition, release files, and testnet flows.
+- Added reproducible release tooling and a notarized universal macOS build for Apple Silicon and Intel.
+- Added unsigned Windows builds with published SHA-256 checksums and Windows on ARM installation support.
 - Dropped the linux32 build because NW.js no longer ships it.
 
 Version 0.9.35 - Version 0.9.37 Removed and replaced with:
