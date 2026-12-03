@@ -8,10 +8,13 @@ import { createRequire } from 'node:module';
 import * as B from './lib/btc.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-const FIX = path.join(HERE, 'fixtures');
+const argv = process.argv.slice(2);
+const option = (name) => { const index = argv.indexOf(name); return index === -1 ? null : argv[index + 1]; };
+const FIX = option('--output-dir') ? path.resolve(option('--output-dir')) : path.join(HERE, 'fixtures');
 fs.mkdirSync(FIX, { recursive: true });
 const KEYFILE = path.join(FIX, 'test-keys.json');
-const MNEMONIC_JS = path.join(HERE, 'apps/before/FreeWallet.app/Contents/Resources/app.nw/js/mnemonic.js');
+const app = option('--app');
+const MNEMONIC_JS = app ? path.join(path.resolve(app), 'Contents/Resources/app.nw/js/mnemonic.js') : path.join(HERE, 'apps/before/FreeWallet.app/Contents/Resources/app.nw/js/mnemonic.js');
 
 function loadMnemonic() {
   const mod = { exports: {} };
@@ -189,12 +192,13 @@ keys.wif = {
 fs.writeFileSync(KEYFILE, JSON.stringify(keys, null, 2) + '\n', { mode: 0o600 });
 fs.chmodSync(KEYFILE, 0o600);
 
-for (const w of ['freewallet', 'dogewallet']) {
+const wallets = option('--wallet') ? [option('--wallet')] : ['freewallet', 'dogewallet'];
+for (const w of wallets) {
   const f = path.join(FIX, `${w}.json`);
   if (fs.existsSync(f) && !process.argv.includes('--force')) { console.log(`kept existing ${path.relative(HERE, f)} (pass --force to rebuild)`); continue; }
   const data = buildWallet(w);
   fs.writeFileSync(f, JSON.stringify(data, null, 2) + '\n');
   console.log(`wrote ${path.relative(HERE, f)}: ${data.cases.length} cases, ${Object.keys(data.prevTxs).length} fake prev txs`);
 }
-console.log('key material: fixtures/test-keys.json (mode 0600, not printed)');
+console.log(`key material: ${path.relative(HERE, KEYFILE)} (mode 0600, not printed)`);
 console.log('next: node harness.mjs --app <path to .app> --label before --wallet freewallet');

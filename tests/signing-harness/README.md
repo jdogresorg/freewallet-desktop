@@ -13,6 +13,8 @@ The harness drives the real app. It adds `inject_js_start` and `inject_js_end` h
 
 `fixtures/test-keys.json` (a throwaway mnemonic and WIFs with no funds) and the old-wallet profiles are not committed. Regenerate them with `make-fixtures.mjs` and a reference build before running.
 
+The release checker uses `--output-dir`, `--fixture-dir`, `--work-dir`, and `--result-dir` to generate throwaway material and all harness output inside its timestamped report directory. It removes quarantine and ad hoc signs only the harness-owned app copies after adding the inject hooks.
+
 ## Run
 
 ```sh

@@ -30,12 +30,15 @@ function args() {
   return o;
 }
 const opt = args();
-const fixtures = JSON.parse(fs.readFileSync(path.join(HERE, 'fixtures', `${opt.wallet}.json`), 'utf8'));
-const keyFile = JSON.parse(fs.readFileSync(path.join(HERE, 'fixtures', 'test-keys.json'), 'utf8'));
+const resultDir = opt['result-dir'] ? path.resolve(opt['result-dir']) : path.join(HERE, 'results');
+const workDir = opt['work-dir'] ? path.resolve(opt['work-dir']) : HERE;
+const fixtureDir = opt['fixture-dir'] ? path.resolve(opt['fixture-dir']) : path.join(HERE, 'fixtures');
+const fixtures = JSON.parse(fs.readFileSync(path.join(fixtureDir, `${opt.wallet}.json`), 'utf8'));
+const keyFile = JSON.parse(fs.readFileSync(path.join(fixtureDir, 'test-keys.json'), 'utf8'));
 const keys = { mnemonic: keyFile.mnemonic, wif: keyFile.wif[opt.wallet] };
 const redact = [keyFile.mnemonic, ...Object.values(keyFile.wif[opt.wallet]), ...Object.values(keyFile.importPrivHex)];
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-const runDir = path.join(HERE, 'runs', `${opt.wallet}-${opt.label}-${stamp}`);
+const runDir = path.join(workDir, 'runs', `${opt.wallet}-${opt.label}-${stamp}`);
 fs.mkdirSync(runDir, { recursive: true });
 const log = (...m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${opt.wallet}/${opt.label}:`, ...m);
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -44,7 +47,7 @@ const scrub = (s) => { s = String(s); for (const r of redact) if (r) s = s.split
 // 1. Prepare a harness-owned copy of the app with the inject hooks (the original bundle is never touched).
 function prepareApp() {
   const name = path.basename(opt.app);
-  const copyRoot = path.join(HERE, 'work-apps', `${opt.label}-${sha(opt.app).slice(0, 10)}`);
+  const copyRoot = path.join(workDir, 'work-apps', `${opt.label}-${sha(opt.app).slice(0, 10)}`);
   const copy = path.join(copyRoot, name);
   if (!fs.existsSync(copy)) {
     fs.mkdirSync(copyRoot, { recursive: true });
@@ -57,6 +60,10 @@ function prepareApp() {
   const pkg = { ...origPkg, inject_js_start: 'harness-inject-start.js', inject_js_end: 'harness-inject-end.js' };
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
   for (const f of ['harness-inject-start.js', 'harness-inject-end.js']) fs.copyFileSync(path.join(HERE, 'runner', f), path.join(appnw, f));
+  // Make the copy owner-writable first; some shipped NW.js resources are mode 0400 and xattr -d fails on them.
+  execFileSync('chmod', ['-R', 'u+w', copy]);
+  execFileSync('xattr', ['-dr', 'com.apple.quarantine', copy]);
+  execFileSync('codesign', ['--force', '--deep', '--sign', '-', copy]);
   let exe = 'nwjs';
   try { exe = execFileSync('plutil', ['-extract', 'CFBundleExecutable', 'raw', path.join(copy, 'Contents/Info.plist')]).toString().trim(); } catch {}
   const bin = path.join(copy, 'Contents/MacOS', exe);
@@ -275,7 +282,7 @@ async function main() {
   const server = await startServer();
   const result = {
     harness: { version: HARNESS_VERSION, driver: 'inject_js_start/inject_js_end hooks in a harness-owned copy of the app; wallet functions called in the real page; network = local fixture server via WALLET_SERVER_INFO, all other hosts blocked by --host-resolver-rules and a dead --proxy-server' },
-    meta: { wallet: opt.wallet, label: opt.label, startedAt: new Date().toISOString(), runDir: path.relative(HERE, runDir), app: app.info, extraChromiumArgs: opt.chromiumArgs || [], fixturesSha256: sha(fs.readFileSync(path.join(HERE, 'fixtures', `${opt.wallet}.json`))) },
+    meta: { wallet: opt.wallet, label: opt.label, startedAt: new Date().toISOString(), runDir: path.relative(HERE, runDir), app: app.info, extraChromiumArgs: opt.chromiumArgs || [], fixturesSha256: sha(fs.readFileSync(path.join(fixtureDir, `${opt.wallet}.json`))) },
   };
 
   // Fresh wallet from the fixed mnemonic.
@@ -289,14 +296,14 @@ async function main() {
   // Optional: create the old-profile fixture (encrypted with the harness password) and keep it.
   let profileDir = opt.profile;
   if (opt.makeProfile) {
-    const dest = path.join(HERE, 'fixtures', `${opt.wallet}-old-profile`);
+    const dest = opt['profile-out'] ? path.resolve(opt['profile-out']) : path.join(HERE, 'fixtures', `${opt.wallet}-old-profile`);
     if (fs.existsSync(dest)) throw new Error(`${dest} already exists; refusing to overwrite`);
     const ud = path.join(runDir, 'ud-make-profile');
     const mp = await launch(app, 'make-profile', ud, server.port);
     result.makeProfile = { ...(mp.profile || {}), fatal: mp.fatal || null, origin: mp.meta?.origin, process: mp.process };
     if (mp.profile && mp.profile.walletEncrypted === '1' && mp.process.exitCode === 0) {
       execFileSync('ditto', [ud, dest]);
-      fs.writeFileSync(path.join(HERE, 'fixtures', `${opt.wallet}-old-profile.meta.json`), JSON.stringify({ createdBy: app.info, origin: mp.meta.origin, runtime: mp.meta, password: PASSWORD, createdAt: new Date().toISOString() }, null, 2) + '\n');
+      fs.writeFileSync(dest + '.meta.json', JSON.stringify({ createdBy: app.info, origin: mp.meta.origin, runtime: mp.meta, password: PASSWORD, createdAt: new Date().toISOString() }, null, 2) + '\n');
       result.makeProfile.savedTo = path.relative(HERE, dest);
       profileDir = dest;
     }
@@ -337,16 +344,16 @@ async function main() {
   const nondet = ids.filter(id => result.cases[id].status === 'ok' && !result.cases[id].deterministic);
   result.summary = { cases: ids.length, signedAndVerified: ok.length, failed: ids.filter(id => !ok.includes(id)), nondeterministic: nondet, addressesOk: result.addresses.checks.ok, profileOk: result.profile ? result.profile.ok : null, runtime: result.meta.runtime ? `nw ${result.meta.runtime.nw} ${result.meta.runtime.nwFlavor} / chromium ${result.meta.runtime.chromium} / node ${result.meta.runtime.node} / ${result.meta.runtime.arch}` : 'no runtime info' };
 
-  fs.mkdirSync(path.join(HERE, 'results', 'runs'), { recursive: true });
+  fs.mkdirSync(path.join(resultDir, 'runs'), { recursive: true });
   const body = JSON.stringify(result, null, 2) + '\n';
   if (body.includes(keyFile.mnemonic)) throw new Error('refusing to write results: key material leaked into result body');
-  fs.writeFileSync(path.join(HERE, 'results', 'runs', `${opt.wallet}-${opt.label}-${stamp}.json`), body);
-  fs.writeFileSync(path.join(HERE, 'results', `${opt.wallet}-${opt.label}.json`), body);
+  fs.writeFileSync(path.join(resultDir, 'runs', `${opt.wallet}-${opt.label}-${stamp}.json`), body);
+  fs.writeFileSync(path.join(resultDir, `${opt.wallet}-${opt.label}.json`), body);
   const s = result.summary;
   log(`${s.runtime}`);
   log(`cases ${s.signedAndVerified}/${s.cases} signed and verified; nondeterministic: ${s.nondeterministic.length ? s.nondeterministic.join(', ') : 'none'}; addresses ${s.addressesOk ? 'ok' : 'MISMATCH'}; profile ${s.profileOk === null ? 'not run' : (s.profileOk ? 'ok' : 'FAILED')}`);
   if (s.failed.length) log('failed: ' + s.failed.join(', '));
-  log(`wrote results/${opt.wallet}-${opt.label}.json`);
+  log(`wrote ${path.join(resultDir, `${opt.wallet}-${opt.label}.json`)}`);
   log(`next: node compare.mjs ${opt.wallet} before ${opt.label === 'before' ? 'after' : opt.label}`);
 }
 main().catch(e => { console.error(scrub(e.stack || e)); process.exit(1); });
