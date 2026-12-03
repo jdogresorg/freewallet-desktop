@@ -46,8 +46,44 @@ function escapeHtmlAttribute(value) {
   });
 }
 
+// Escape untrusted text before inserting it into wallet-authored HTML.
+function escapeHtml(value) {
+  return escapeHtmlAttribute(value);
+}
+
+// Return only absolute HTTP(S) URLs. Optionally add HTTPS to bare host names.
+function safeHttpUrl(value, addDefaultProtocol) {
+  var url = String(value == null ? '' : value).trim();
+  if (addDefaultProtocol && url && !/^[a-z][a-z0-9+.-]*:/i.test(url))
+    url = 'https://' + url;
+  try {
+    var parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+  } catch (_) {
+    return '';
+  }
+}
+
 function randomIntFromInterval(min, max) {
   return Math.floor(Math.random() * (max - min + 1) + min);
+}
+
+function isValidNumericAssetName(name) {
+  if (!/^A\d+$/.test(String(name))) return false;
+  var value = BigInt(String(name).substr(1));
+  return value >= BigInt('95428956661682177') && value <= BigInt('18446744073709551615');
+}
+
+function generateNumericAssetName(randomSource) {
+  var source = randomSource || window.crypto,
+    minimum = BigInt('95428956661682177'),
+    value,
+    words = new Uint32Array(2);
+  do {
+    source.getRandomValues(words);
+    value = (BigInt(words[0]) << BigInt(32)) | BigInt(words[1]);
+  } while (value < minimum);
+  return 'A' + value.toString();
 }
 
 function selectText(element) {

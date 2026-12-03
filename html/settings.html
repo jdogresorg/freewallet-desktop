@@ -384,6 +384,23 @@
 // Define possible networks
 var networks = ['mainnet','testnet'];
 
+function minimumFeeToSatoshis(value){
+    value = String(value).trim();
+    if(!/^\d+(?:\.\d{1,8})?$/.test(value))
+        return NaN;
+    var parts = value.split('.'),
+        fraction = (parts[1] || '').padEnd(8, '0'),
+        sats = BigInt(parts[0]) * BigInt(100000000) + BigInt(fraction || '0');
+    return sats <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(sats) : NaN;
+}
+
+function rejectLockedSettingChange(el, action, currentValue){
+    if(!dialogCheckLocked(action))
+        return false;
+    el.selectpicker('val', String(currentValue));
+    return true;
+}
+
 // Handle displaying current server settings
 function displayServerSettings(){
     $.each(networks,function(idx, name){
@@ -466,17 +483,17 @@ $(document).ready(function(){
 
     // Handle making sure minimum fee is within sane ranges (250-10,000 satoshis)
     $('#minimum-tx-fee').change(function(){
-        var el   = $(this);
-            val  = el.val(),
-            sats = numeral(numeral(val).format('0.00000000').split('.')[1]).format('0'),
+        var el   = $(this),
+            val  = String(el.val()).trim(),
+            sats = minimumFeeToSatoshis(val),
             min  = 250,
             max  = 10000;
-        // Force format to 0.00000000
-        el.val(numeral(val).format('0.00000000'));
         var errors = [];
-        if(sats < min)
+        if(!Number.isFinite(sats))
+            errors.push('Minimum Fee must be a BTC amount with up to 8 decimal places, like 0.00000250.');
+        else if(sats < min)
             errors.push('Minimum Fee is below minmum of ' + numeral(min).format('0,0') + ' satoshis!');
-        if(sats > max)
+        else if(sats > max)
             errors.push('Minimum Fee is above maximum of ' + numeral(max).format('0,0') + ' satoshis!');
         // Display any error message
         if(errors.length){
@@ -486,6 +503,7 @@ $(document).ready(function(){
             $('#minimum-tx-fee').val(fee);
         } else {
             // Update minimum fee and save setting
+            el.val(numeral(sats * 0.00000001).format('0.00000000'));
             FW.MINIMUM_TX_FEE = sats;
             ls.setItem('feeMinimum', sats);
             dialogMessage('<i class="fa fa-lg fa-fw fa-floppy-o"></i> Minimum Fee Saved', 'Your minimum fee information has been successfully saved.');
@@ -549,8 +567,7 @@ $(document).ready(function(){
 
     // Handle updating the network
     $('#settings-network').change(function(){
-        // Make sure wallet is unlocked
-        if(dialogCheckLocked('change wallet networks'))
+        if(rejectLockedSettingChange($(this), 'change wallet networks', FW.WALLET_NETWORK))
             return;
         var net = $(this).val();
         setWalletNetwork(net);
@@ -559,8 +576,7 @@ $(document).ready(function(){
 
     // Handle Updating the auto-lock function
     $('#wallet-autolock').change(function(){
-        // Make sure wallet is unlocked
-        if(dialogCheckLocked('change wallet auto-lock time'))
+        if(rejectLockedSettingChange($(this), 'change wallet auto-lock time', FW.WALLET_AUTOLOCK))
             return;
         var val = $(this).val();
         FW.WALLET_AUTOLOCK = val;
@@ -718,7 +734,9 @@ $(document).ready(function(){
                 ls.setItem('donateAmount', sats);
             }
             $(this).val(numeral(val).format('0.00000000'));
-            usd.val(numeral(val * btc.price_usd).format('0.00'));
+            var btcPrice = (btc && btc.price_usd != null && btc.price_usd !== '') ? Number(btc.price_usd) : NaN,
+                usdValue = Number(val) * btcPrice;
+            usd.val(isFinite(usdValue) ? numeral(usdValue).format('0.00') : '');
         }
     });
 

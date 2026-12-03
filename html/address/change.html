@@ -58,7 +58,7 @@ $(document).ready(function(){
         var addr = $('.selected-address').val();
         if(addr && addr!=FW.WALLET_ADDRESS){
             setWalletAddress(addr, true);
-            dialogMessage('<i class="fa fa-lg fa-fw fa-info-circle"></i> Wallet address changed', 'Your wallet address has been changed to ' + addr + '.');
+            dialogMessage('<i class="fa fa-lg fa-fw fa-info-circle"></i> Wallet address changed', 'Your wallet address has been changed to ' + escapeHtml(addr) + '.');
         }
         dialogClose('dialog-change-address');
     }));

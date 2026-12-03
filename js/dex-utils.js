@@ -6,16 +6,21 @@
         if(!/^\d+(\.\d+)?$/.test(value))
             return NaN;
         var parts = value.split('.'),
-            fraction = parts[1] || '';
+            fraction = parts[1] || '',
+            quantity;
         if(divisible){
             if(fraction.length>8)
                 return NaN;
             fraction = (fraction + '00000000').slice(0, 8);
-            return (Number(parts[0]) * 100000000) + Number(fraction);
+            quantity = BigInt(parts[0]) * 100000000n + BigInt(fraction);
+        } else {
+            if(fraction && !/^0+$/.test(fraction))
+                return NaN;
+            quantity = BigInt(parts[0]);
         }
-        if(fraction && !/^0+$/.test(fraction))
+        if(quantity > BigInt(Number.MAX_SAFE_INTEGER))
             return NaN;
-        return Number(parts[0]);
+        return Number(quantity);
     }
 
     function cacheAssetDivisibility(cache, requestedAsset, info){

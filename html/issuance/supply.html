@@ -119,13 +119,13 @@ $(document).ready(function(){
                 if(tx){
                     dialogClose('dialog-issue-supply');
                     dialogMessage('<i class="fa fa-lg fa-bank"></i> Issue Supply Successful', '<center>Your issuance has been broadcast to the network and your additional supply should be available shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API +'/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                                  '<br/><br/><a class="btn btn-success" href="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/tx/' + encodeURIComponent(tx)) + '" target="_blank">View Transaction</a></center>');
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-bank"></i> Confirm Supply Issuance?',
                 fmt     = (FW.ASSET_INFO.divisible) ? '0,0.00000000' : '0,0',
-                msg   = getConfirmationMessage('<center>Issue  <b>' + numeral(vals.amount).format(fmt) + ' ' + vals.name + '</b>?</center>', vals);
+                msg   = getConfirmationMessage('<center>Issue  <b>' + numeral(vals.amount).format(fmt) + ' ' + escapeHtml(vals.name) + '</b>?</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

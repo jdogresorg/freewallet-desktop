@@ -35,6 +35,13 @@ function generateTransaction(callback=null, broadcast=false){
     eval(command)(network, source, disp, vals.asset, 0, 0, 0, status, fee_sat, '', callback);
 }
 
+function dispenserLookupFailed(){
+    FW.PENDING_TX_LOOKUP = false;
+    $('#tx_hash').val('');
+    dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)',
+        'Unable to look up the dispenser transaction.');
+}
+
 $(document).ready(function(){
 
     // Update Dialog box with asset name
@@ -82,7 +89,7 @@ $(document).ready(function(){
         var val = $(this).val();
         if(val.length==64){
             FW.PENDING_TX_LOOKUP = true;
-            $.getJSON( FW.EXPLORER_API + '/api/tx/' + val, function(data){
+            var request = $.getJSON( FW.EXPLORER_API + '/api/tx/' + val, function(data){
                 if(data.tx_type=='Dispenser'){
                     if(data.status==0){
                         // Set dispenser address (address where dispenser is living)
@@ -110,6 +117,7 @@ $(document).ready(function(){
                     dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
                 }
             });
+            request.fail(dispenserLookupFailed);
         }
     });
 
@@ -153,12 +161,12 @@ $(document).ready(function(){
                 if(tx){
                     dialogClose('dialog-close-dispenser');
                     dialogMessage('<i class="fa fa-lg fa-close"></i> Close Dispenser Successful', '<center>Your dispenser transaction has been sent to the network and should be included to a block shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                                  '<br/><br/><a class="btn btn-success" href="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/tx/' + encodeURIComponent(tx)) + '" target="_blank">View Transaction</a></center>');
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-fire"></i> Confirm Close Dispenser?',
-                msg   = getConfirmationMessage('<center>Are you sure you want to close this ' + vals.asset + ' dispenser?</center>', vals);
+                msg   = getConfirmationMessage('<center>Are you sure you want to close this ' + escapeHtml(vals.asset) + ' dispenser?</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

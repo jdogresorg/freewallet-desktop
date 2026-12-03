@@ -19,23 +19,37 @@
 // Function to calculate and set fiat value based on asset amount
 function updateSendValue(amt){
     if(! $('#amount-value').prop('disabled')){
-        var val = (FW.ASSET_INFO.estimated_value.btc *  numeral(amt).value()) * btc_info.price_usd;
+        var estimate = FW.ASSET_INFO && FW.ASSET_INFO.estimated_value,
+            btcValue = estimate && estimate.btc,
+            btcPrice = btc_info && btc_info.price_usd;
+        if(btcValue == null || btcPrice == null || amt == null){
+            $('#amount-value').val('');
+            return;
+        }
+        var val = (btcValue * numeral(amt).value()) * btcPrice;
         if(!isFinite(val))
-            val = 0;
+            val = '';
         $('#amount-value').val(numeral(val).format('0,0.00'));
     }
 }
 
 // Function to calculate and display asset amount based on fiat value
 function updateSendAmount(val){
-    var amt = ((numeral(val).value() / btc_info.price_usd) / FW.ASSET_INFO.estimated_value.btc),
+    var estimate = FW.ASSET_INFO && FW.ASSET_INFO.estimated_value,
+        btcValue = estimate && estimate.btc,
+        btcPrice = btc_info && btc_info.price_usd;
+    if(btcValue == null || btcPrice == null || val == null){
+        $('#amount').val('');
+        return;
+    }
+    var amt = ((numeral(val).value() / btcPrice) / btcValue),
         fmt = (FW.ASSET_INFO.divisible) ? '0,0.00000000' : '0,0',
         val = $('#available').val();
     // If we have an available amount field, rely on that to determine proper format
     if(val)
         fmt = (val.indexOf('.')!=-1) ? '0,0.00000000' : '0,0';
     if(!isFinite(amt))
-        amt = 0;
+        amt = '';
     $('#amount').val(numeral(amt).format(fmt));
 }
 

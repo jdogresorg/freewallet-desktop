@@ -32,6 +32,13 @@ function generateTransaction(callback=null, broadcast=false){
     eval(command)(network, source, vals.tx_hash, fee_sat, callback);
 }
 
+function orderLookupFailed(){
+    FW.PENDING_TX_LOOKUP = false;
+    $('#tx_hash').val('');
+    dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)',
+        'Unable to look up the order transaction.');
+}
+
 $(document).ready(function(){
 
     // Load any field content
@@ -83,7 +90,7 @@ $(document).ready(function(){
         var val = $(this).val();
         if(val.length==64){
             FW.PENDING_TX_LOOKUP = true;
-            $.getJSON( FW.EXPLORER_API + '/api/tx/' + val, function(data){
+            var request = $.getJSON( FW.EXPLORER_API + '/api/tx/' + val, function(data){
                 if(data.tx_type=='Order' && data.status=='open'){
                     // Verify source address is in wallet
                     var found = false;
@@ -109,6 +116,7 @@ $(document).ready(function(){
                     dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
                 }
             });
+            request.fail(orderLookupFailed);
         }
     });
 
@@ -149,12 +157,12 @@ $(document).ready(function(){
                 if(tx){
                     dialogClose('dialog-cancel-order');
                     dialogMessage('<i class="fa fa-lg fa-check"></i> Order Cancellation Successful', '<center>Your order cancellation has been broadcast to the network and your order should be cancelled shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                                  '<br/><br/><a class="btn btn-success" href="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/tx/' + encodeURIComponent(tx)) + '" target="_blank">View Transaction</a></center>');
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-fire"></i> Confirm Cancel Order?',
-                msg   = getConfirmationMessage('<center>Are you sure you want to cancel this ' + vals.market + ' order?</center>', vals);
+                msg   = getConfirmationMessage('<center>Are you sure you want to cancel this ' + escapeHtml(vals.market) + ' order?</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

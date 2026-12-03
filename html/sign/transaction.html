@@ -112,7 +112,7 @@ $(document).ready(function(){
                 // If this is a Counterparty transaction, display the decoded data
                 if(tx && tx.xcp){
                     msg = 'Counterparty Transaction Data<br>';
-                    msg += '<pre><code class="language-css" style="white-space: pre !important;">' + JSON.stringify(tx.xcp, null, 4) + '</code></pre>';
+                    msg += '<pre><code class="language-css" style="white-space: pre !important;">' + escapeHtml(JSON.stringify(tx.xcp, null, 4)) + '</code></pre>';
                 }
                 dialogMessage(title, msg);
                 updateTransactionStatus('clear');
@@ -131,7 +131,7 @@ $(document).ready(function(){
                 if(tx){
                     dialogClose('dialog-sign-transaction');
                     dialogMessage('<i class="fa fa-lg fa-check"></i> Broadcast Successful', '<center>Your transaction has been broadcast to the network and should be confirmed shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                                  '<br/><br/><a class="btn btn-success" href="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/tx/' + encodeURIComponent(tx)) + '" target="_blank">View Transaction</a></center>');
                 }
             }
             // Callback to run if user confirms action

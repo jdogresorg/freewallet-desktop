@@ -11,6 +11,10 @@
     "type": "git",
     "url": "https://github.com/jdogresorg/freewallet-desktop.git"
   },
+  "scripts": {
+    "test": "node --test 'tests/*.test.*'",
+    "release-check": "node release-check/run.mjs"
+  },
   "single-instance": true,
   "window": {
     "title": "FreeWallet Classic",
@@ -44,5 +48,9 @@
   },
   "overrides": {
     "moment-timezone": "0.5.48"
+  },
+  "devDependencies": {
+    "pe-library": "1.0.1",
+    "resedit": "2.0.3"
   }
 }

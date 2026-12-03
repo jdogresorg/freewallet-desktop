@@ -118,7 +118,7 @@ $(document).ready(function(){
                             action = 'transfer ownership of';
                         if(type=='dispenser-watchlist-add')
                             action = 'add a watchlist for ';
-                        dialogMessage('Notice', '<center>Before you can ' + action + ' <b><i>' + name + '</i></b>, you must first register the name', true);
+                        dialogMessage('Notice', '<center>Before you can ' + escapeHtml(action) + ' <b><i>' + escapeHtml(name) + '</i></b>, you must first register the name', true);
                     } else {
                         // If this is a dividend payment, then bail out and DO NOT update FW.ASSET_INFO as it overwrites the dividend asset data
                         if(type=='dividend'||type=='add-market'||type=='dispenser-watchlist-add')
@@ -133,10 +133,10 @@ $(document).ready(function(){
                             });
                             if(found){
                                 // Notify user that they need to switch 
-                                dialogMessage('Notice', '<center>The name <b><i>' + name + '</i></b> is registered to another address in your wallet ' + o.owner + '</center>', true);
+                                dialogMessage('Notice', '<center>The name <b><i>' + escapeHtml(name) + '</i></b> is registered to another address in your wallet ' + escapeHtml(o.owner) + '</center>', true);
                             } else {
                                 // Notify user asset is registered to another address
-                                dialogMessage('Notice', '<center><p>The name <b><i>' + name + '</i></b> is registered to address ' + o.owner + '</p>' +
+                                dialogMessage('Notice', '<center><p>The name <b><i>' + escapeHtml(name) + '</i></b> is registered to address ' + escapeHtml(o.owner) + '</p>' +
                                               '<p>You may still purchase this token from the current owner if they have listed it for sale.</p>' + 
                                               '<a href="https://coindaddy.io/search?network=xcp&q=' + name + '" class="btn btn-success" target="_blank"><i class="fa fw-coindaddy pull-left" style="top:0px"></i> Check if ' + name + ' is for sale on CoinDaddy</a></center>', true);
                             }

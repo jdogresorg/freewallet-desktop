@@ -13,7 +13,6 @@
     <link type="text/css"  rel="stylesheet" href="node_modules/bootstrap-select/dist/css/bootstrap-select.min.css">
     <link type="text/css"  rel="stylesheet" href="node_modules/eonasdan-bootstrap-datetimepicker/build/css/bootstrap-datetimepicker.min.css">
     <link type="text/css"  rel="stylesheet" href="node_modules/font-awesome/css/font-awesome.min.css">
-    <link type="text/css"  rel="stylesheet" href="node_modules/highcharts/css/highcharts.css">
     <link type="text/css"  rel="stylesheet" href="node_modules/jquery-ui-dist/jquery-ui.css">
     <link type="text/css"  rel="stylesheet" href="node_modules/jquery.rateit/scripts/rateit.css">
     <link type="text/css"  rel="stylesheet" href="css/jquery.dataTables.min.css">
@@ -147,6 +146,7 @@
     <script type="text/javascript" src="node_modules/highcharts/indicators/zigzag.js"></script>
     <script type="text/javascript" src="node_modules/highcharts/modules/no-data-to-display.js"></script>
     <script type="text/javascript" src="node_modules/highcharts/modules/exporting.js"></script>
+    <script type="text/javascript" src="js/chart-compat.js"></script>
     <script type="text/javascript" src="js/throttle-debounce-fn.min.js"></script>
     <script type="text/javascript" src="js/jquery.base64.js"></script>
     <script type="text/javascript" src="js/jquery.dataTables.min.js"></script>
@@ -164,6 +164,7 @@
 
     <!-- Bitcore includes -->
     <script type="text/javascript" src="js/bitcoinjs-lib.min.js"></script>
+    <script type="text/javascript">if(typeof global !== 'undefined' && global._bitcore){ try { delete global._bitcore; } catch(e){ global._bitcore = undefined; } }</script>
     <script type="text/javascript" src="js/bitcore-lib.min.js"></script>
     <script type="text/javascript" src="js/bitcore-message.min.js"></script>
     <script type="text/javascript" src="js/util.bitcore.js"></script>

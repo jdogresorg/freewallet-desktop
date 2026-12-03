@@ -23,8 +23,10 @@ test('normalizes divisible MPMA quantities to eight decimal places', () => {
 });
 
 test('converts divisible MPMA quantities to protocol base units', () => {
-    assert.equal(mpmaQuantityToProtocol('100', true), '10000000000');
-    assert.equal(mpmaQuantityToProtocol('1.2', true), '120000000');
+    assert.equal(mpmaQuantityToProtocol('100', true), 10000000000);
+    assert.equal(mpmaQuantityToProtocol('1.2', true), 120000000);
+    assert.equal(mpmaQuantityToProtocol('90071992.54740991', true), Number.MAX_SAFE_INTEGER);
+    assert.throws(() => mpmaQuantityToProtocol('90071992.54740992', true), /maximum supported value/);
 });
 
 test('normalizes indivisible MPMA quantities without scaling', () => {

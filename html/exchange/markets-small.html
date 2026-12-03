@@ -58,7 +58,7 @@
 // Handle adding a market tab and content table
 function addMarket(market){
     var safe    = escapeHtmlAttribute(market),
-        tab     = '<li class="tab" data-market="' + safe +'"><a href="#' + safe + '" data-toggle="tab"><img src="' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + market + '.png') + '" class="fw-icon-20"></a></li>',
+        tab     = '<li class="tab" data-market="' + safe +'"><a href="#' + safe + '" data-toggle="tab"><img src="' + escapeHtmlAttribute(explorerRoute('icon', market) + '.png') + '" class="fw-icon-20"></a></li>',
         content = '<div class="tab-pane active" id="' + safe + '">' +
                   '    <div class="panel panel-default table-responsive">' +
                   '        <table class="datatable table table-striped cell-border table-hover table-condensed text-right" width="100%">' +
@@ -103,10 +103,10 @@ FW.MARKETS_DATATABLE_CONFIG = {
         }
     },
     columns: [
-        { className: "market-name text-left nowrap ellipsis" },
-        null,
-        null,
-        { className: "percent-change" },
+        { className: "market-name text-left nowrap ellipsis", render: $.fn.dataTable.render.text() },
+        { render: $.fn.dataTable.render.text() },
+        { render: $.fn.dataTable.render.text() },
+        { className: "percent-change", render: $.fn.dataTable.render.text() },
     ],
     // Callback called whenever the screen is table drawn
     drawCallback: function( settings ){
@@ -136,7 +136,7 @@ FW.MARKETS_DATATABLE_CONFIG = {
         }
         $(row).attr('data-market', asset + '/' + asset2);
         if(String(asset).substr(0,4)!='<img')
-            $('td', row).eq(0).html('<img src="' + FW.EXPLORER_API + '/icon/' + asset + '.png" class="fw-icon-20 pull-left">&nbsp;<a href="#" class="market-link">' + name + '</a>');
+            $('td', row).eq(0).html('<img src="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/icon/' + encodeURIComponent(asset) + '.png') + '" class="fw-icon-20 pull-left">&nbsp;<a href="#" class="market-link">' + escapeHtml(name) + '</a>');
         var fmtA = '0,0.00000000',
             fmtB = '0,0.00';
         $('td', row).eq(1).text(numeral(data[1]).format(fmtA));

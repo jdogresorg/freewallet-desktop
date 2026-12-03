@@ -129,11 +129,11 @@ $(document).ready(function(){
                 formatB = (FW.ASSET_DIVISIBLE[assetB]) ? '0,0.00000000' : '0,0',
                 amountA = (data.type=='buy') ? numeral(data.get_amount).format(formatA) : numeral(data.give_amount).format(formatA),
                 amountB = (data.type=='buy') ? numeral(data.give_amount).format(formatB) : numeral(data.get_amount).format(formatB);
-            $('#infoA').html(amountA + '<br>' + assetA);
-            $('#infoB').html(amountB + '<br>' + assetB);
-            $('#assetA-icon').attr('src', FW.EXPLORER_API + '/icon/' + assetA + '.png');
-            $('#assetB-icon').attr('src', FW.EXPLORER_API + '/icon/' + assetB + '.png');
-            $('.order-type').html(data.type.charAt(0).toUpperCase() + data.type.slice(1));
+            $('#infoA').empty().append(document.createTextNode(amountA), $('<br>'), document.createTextNode(assetA));
+            $('#infoB').empty().append(document.createTextNode(amountB), $('<br>'), document.createTextNode(assetB));
+            $('#assetA-icon').attr('src', explorerRoute('icon', assetA) + '.png');
+            $('#assetB-icon').attr('src', explorerRoute('icon', assetB) + '.png');
+            $('.order-type').text(data.type.charAt(0).toUpperCase() + data.type.slice(1));
             // Display additional options for auto-signing the BTCpay transaction
             if(data.give_asset=='BTC')
                 $('#btcpay').show();
@@ -194,6 +194,16 @@ $(document).ready(function(){
             errors.push('You must enter a expiration number between 1 and 8064!');
             $('#expires').closest('.form-group').addClass('has-error has-danger');
         }
+        ['get', 'give'].forEach(function(side){
+            var asset = vals[side + '_asset'],
+                amount = vals[side + '_amount'],
+                divisible = FW.ASSET_DIVISIBLE[asset];
+            if(typeof divisible !== 'boolean'){
+                errors.push('Asset divisibility is still loading for ' + asset + '. Please try again.');
+            } else if(isNaN(FreeWalletDex.toProtocolQuantity(amount, divisible))){
+                errors.push('The ' + asset + ' order quantity is invalid or too large to represent exactly. Enter a smaller amount.');
+            }
+        });
         // Handle BTCpay valdidation
         if(vals.give_asset=='BTC' && vals['autopay-confirm']!='Y'){
             errors.push('You must confirm that you understand the BTCPay requirements!');
@@ -209,7 +219,7 @@ $(document).ready(function(){
                 if(tx){
                     dialogClose('dialog-create-order');
                     dialogMessage('<i class="fa fa-lg fa-check"></i> Order Creation Successful', '<center>Your order has been broadcast to the network and should be placed shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                                  '<br/><br/><a class="btn btn-success" href="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/tx/' + encodeURIComponent(tx)) + '" target="_blank">View Transaction</a></center>');
                     // Add transaction to BTCpay monitoring list
                     if(vals.give_asset=='BTC'){
                         if(!FW.BTCPAY_ORDERS[network])

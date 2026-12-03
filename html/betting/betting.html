@@ -52,8 +52,9 @@ $(document).ready(function(){
         percent = 0;
 
     // Update bounty address and amount
-    $('#bounty-address').html('<a href="' + FW.EXPLORER_API + '/address/' + address + '" target="_blank">' + address + '</a>')
-    $('#bounty-amount').html(numeral(bounty).format('0,0') + ' XCP');
+    var url = safeHttpUrl(FW.EXPLORER_API);
+    $('#bounty-address').empty().append($('<a>', { href: url ? url.replace(/\/$/, '') + '/address/' + encodeURIComponent(address) : '', target: '_blank', text: address }));
+    $('#bounty-amount').text(numeral(bounty).format('0,0') + ' XCP');
 
     // Lookup the current balance at the bounty address
     $.getJSON(FW.EXPLORER_API + '/api/balances/' + address, function(o){

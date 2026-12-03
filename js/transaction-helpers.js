@@ -26,8 +26,11 @@
 
     function mpmaQuantityToProtocol(quantity, divisible){
         var normalized = normalizeMpmaQuantity(quantity, divisible);
-        var protocolQuantity = divisible ? normalized.replace('.', '') : normalized;
-        return protocolQuantity.replace(/^0+(?=\d)/, '');
+        var protocolQuantity = divisible ? normalized.replace('.', '') : normalized,
+            integer = BigInt(protocolQuantity.replace(/^0+(?=\d)/, ''));
+        if(integer > BigInt(Number.MAX_SAFE_INTEGER))
+            throw new Error('Quantity exceeds the maximum supported value.');
+        return Number(integer);
     }
 
     function createLatestRequestGuard(){

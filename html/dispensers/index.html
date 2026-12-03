@@ -101,13 +101,13 @@ FW.DISPENSERS_DATATABLE_CONFIG = {
         }
     },
     columns: [
-        { className: "text-left" },
-        null,
-        null,
-        null,
-        null,
-        null,
-        {sortable: false}
+        { className: "text-left", render: $.fn.dataTable.render.text() },
+        { render: $.fn.dataTable.render.text() },
+        { render: $.fn.dataTable.render.text() },
+        { render: $.fn.dataTable.render.text() },
+        { render: $.fn.dataTable.render.text() },
+        { render: $.fn.dataTable.render.text() },
+        { sortable: false, render: $.fn.dataTable.render.text() }
     ],
     // Callback called whenever the screen is table drawn
     drawCallback: function( settings ){
@@ -136,9 +136,9 @@ FW.DISPENSERS_DATATABLE_CONFIG = {
         // Display Asset or address name and make it clickable
         if(id=='my-dispensers-table'){
             var [name, asset] = data[0].split('|');
-            html = '<img src="' + FW.EXPLORER_API + '/icon/' + asset + '.png" class="fw-icon-20 pull-left">&nbsp;';
+            html = '<img src="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/icon/' + encodeURIComponent(asset) + '.png') + '" class="fw-icon-20 pull-left">&nbsp;';
         }
-        html += '<a href="#" class="dispenser-link">' + name + '</a>';
+        html += '<a href="#" class="dispenser-link">' + escapeHtml(name) + '</a>';
         $('td', row).eq(0).html(html);
         $('td', row).eq(1).text(numeral(data[1]).format(fmt));
         $('td', row).eq(2).text(numeral(data[2]).format(fmt));
@@ -151,10 +151,10 @@ FW.DISPENSERS_DATATABLE_CONFIG = {
         html = '';
         if(id=='my-dispensers-table'){
             if(status=='Open')
-                html = '<div class="pull-right btn-xs btn-danger btn-close" data-toggle="tooltip" data-placement="left" title="Close Dispenser" data-tx="' + data[7] + '"><i class="fa fa-close"></i>&nbsp;Close</div>';
+                html = '<div class="pull-right btn-xs btn-danger btn-close" data-toggle="tooltip" data-placement="left" title="Close Dispenser" data-tx="' + escapeHtmlAttribute(data[7]) + '"><i class="fa fa-close"></i>&nbsp;Close</div>';
         } else {
             if(status=='Open')
-                html = '<div class="pull-right btn-xs btn-success btn-buy" data-toggle="tooltip" data-placement="left" title="Buy Now" data-tx="' + data[7] + '"><i class="fa fa-btc"></i>&nbsp;Buy&nbsp;Now</div>';
+                html = '<div class="pull-right btn-xs btn-success btn-buy" data-toggle="tooltip" data-placement="left" title="Buy Now" data-tx="' + escapeHtmlAttribute(data[7]) + '"><i class="fa fa-btc"></i>&nbsp;Buy&nbsp;Now</div>';
         }
         $('td', row).eq(6).html(html);
     }

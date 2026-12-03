@@ -26,26 +26,46 @@
 
 <script>
 lastFeePriority = null;
+lastMinersFeeInfo = null;
 
 // Handle calculating the miners fee and updating the displayed amount
 function updateMinersFee(){
     var val  = $('#fee-priority').val(),
-        size = $('#tx-size').val(),
+        size = Number($('#tx-size').val()),
         el   = $('#fee-amount'),
         amt  = el.val(),
-        o    = FW.NETWORK_INFO.fee_info,
-        fee  = o.optimal; // default to high priority
-    if(val=='Low')
+        current = FW.NETWORK_INFO && FW.NETWORK_INFO.fee_info,
+        valid = current && current.optimal != null && current.low_priority != null &&
+                isFinite(Number(current.optimal)) && Number(current.optimal) > 0 &&
+                isFinite(Number(current.low_priority)) && Number(current.low_priority) > 0,
+        o = valid ? current : lastMinersFeeInfo,
+        minimum = Number(FW.MINIMUM_TX_FEE),
+        notice = '';
+    if(valid)
+        lastMinersFeeInfo = { optimal: Number(current.optimal), low_priority: Number(current.low_priority) };
+    if(!isFinite(size) || size <= 0)
+        size = 256;
+    if(!isFinite(minimum) || minimum <= 0){
+        minimum = Number(FW.MINIMUM_TX_FEE_DEFAULT);
+        if(!isFinite(minimum) || minimum <= 0)
+            minimum = 1000;
+    }
+    if(!valid)
+        notice = o ? 'Live fee estimates are unavailable. Using the last known fee rate.' : 'Live fee estimates are unavailable. Using the minimum transaction fee.';
+    var fee = o ? Number(o.optimal) : null,
+        cost = numeral(minimum * 0.00000001).format('0.00000000');
+    if(o && val=='Low')
         fee = o.low_priority;
-    if(val=='Medium')
+    if(o && val=='Medium')
         fee = ((o.low_priority + o.optimal) / 2); // Medium fee is between high and low
     // Calculate the actual fee cost for this transaction
-    var cost = numeral(((fee / 1000) * size) * 0.00000001).format('0.00000000');
+    if(fee != null)
+        cost = numeral(((fee / 1000) * size) * 0.00000001).format('0.00000000');
     // Set fee to minimum if user selects Custom, otherwise leave custom fee untouched
     if(val=='Custom'){
         if(lastFeePriority!=val)
-            cost = numeral(FW.MINIMUM_TX_FEE * 0.00000001).format('0.00000000');
-        else
+            cost = numeral(minimum * 0.00000001).format('0.00000000');
+        else if(amt != null && amt !== '')
             cost = amt
     }
     // Store last fee priority
@@ -53,15 +73,19 @@ function updateMinersFee(){
     el.val(cost);
     el.change();
     // Display the current size/fee used to calculate the current fee
-    displayMinersFeeInfo();
+    displayMinersFeeInfo(notice);
 }
 
 // Handle displaying the current size/fee used to calculate the current miners fee
-function displayMinersFeeInfo(){
+function displayMinersFeeInfo(notice){
     var html = '',
-        size = $('#tx-size').val(),
-        fee  = $('#fee-amount').val(),
-        rate = numeral((fee * 100000000) / size).format('0,0.0');
+        size = Number($('#tx-size').val()),
+        fee  = Number($('#fee-amount').val());
+    if(!isFinite(size) || size <= 0)
+        size = 256;
+    if(!isFinite(fee) || fee < 0)
+        fee = 0;
+    var rate = numeral((fee * 100000000) / size).format('0,0.0');
     // Display the Transaction Size
     html += '<div class="input-group pull-left" id="fee-size-wrapper" style="width:120px;">' +
                 '<div class="input-group-addon" id="">Size</div>' +
@@ -72,6 +96,8 @@ function displayMinersFeeInfo(){
                 '<input type="text" class="form-control" name="fee-sats"  id="fee-sats" placeholder="100" readonly value="' + rate + '">' +
                 '<div class="input-group-addon" id="">sat/vB</div>' +
             '</div>';
+    if(notice)
+        html += '<div class="small red clear-both padding-top-5">' + notice + '</div>';
     $('#transaction-status').removeClass('red green').html(html);
 }
 
@@ -84,8 +110,10 @@ $(document).ready(function(){
 
     // Function to calculate and set miners fee fiat value based on miners fee amount
     var updateTxFeeValue = function(amt){
-        var val = numeral(amt).value() * btc_info.price_usd;
-        $('#fee-value').val(numeral(val).format('0,0.00'));
+        var price = (btc_info && btc_info.price_usd != null && btc_info.price_usd !== '') ? Number(btc_info.price_usd) : NaN,
+            fee = (amt != null && amt !== '') ? numeral(amt).value() : NaN,
+            value = fee * price;
+        $('#fee-value').val(isFinite(value) ? numeral(value).format('0,0.00') : '');
     }
 
     // On the 'Send Funds' form, resize the fee fields a bit since less space is available

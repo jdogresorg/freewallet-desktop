@@ -10,6 +10,17 @@
 
 <script>
 
+function updateTokenNameAssetInfo(o){
+    // Keep the asset cache an object (an empty token list passes null)
+    FW.ASSET_INFO = o || {};
+    btc_info = getAssetPrice('BTC',true);
+    xcp_info = getAssetPrice('XCP',true);
+    var disabled = !o || !o.estimated_value || !o.estimated_value.btc || o.estimated_value.btc=='0.00000000';
+    $('#amount-value').prop('disabled',disabled);
+    $('#escrow-amount-value').prop('disabled',disabled);
+    $('#give-amount-value').prop('disabled',disabled);
+}
+
 $(document).ready(function(){
 
     // Get the current form type and tooltip
@@ -26,10 +37,10 @@ $(document).ready(function(){
         el       = $('#token-name-select');
     // Force "BTC" to be the only option for burning
     if(type=='burn'){
-        html += '<option data-content="<img src=\'' + FW.EXPLORER_API + '/icon/BTC.png\' class=\'fw-icon-20 margin-right-5\'>BTC">BTC</option>';
+        html += '<option data-content="<img src=\'' + escapeHtmlAttribute(explorerRoute('icon', 'BTC') + '.png') + '\' class=\'fw-icon-20 margin-right-5\'>BTC">BTC</option>';
     } else if(type=='dispenser-buy'){
         var o = FW.DIALOG_DATA;
-        html += '<option data-content="<img src=\'' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + o.asset + '.png') + '\' class=\'fw-icon-20 margin-right-5\'>' + escapeHtmlAttribute(o.name) +'">' + escapeHtmlAttribute(o.name) + '</option>';
+        html += '<option data-content="<img src=\'' + escapeHtmlAttribute(explorerRoute('icon', o.asset) + '.png') + '\' class=\'fw-icon-20 margin-right-5\'>' + escapeHtmlAttribute(o.name) +'">' + escapeHtmlAttribute(o.name) + '</option>';
     } else {
         if(balances && balances.data){
             balances.data.forEach(function(item){
@@ -37,11 +48,13 @@ $(document).ready(function(){
                 if(item.asset=='BTC' && (type=='destroy'||type=='dispenser'))
                     return;
                 var asset = (item.asset_longname && item.asset_longname!='') ? item.asset_longname : item.asset;
-                html += '<option data-content="<img src=\'' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/XCP.png') + '\' data-src=\'' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + item.asset + '.png') + '\' class=\'fw-icon-20 margin-right-5 lazy-load\'>' + escapeHtmlAttribute(asset) + '">' + escapeHtmlAttribute(asset) + '</option>';
+                html += '<option data-content="<img src=\'' + escapeHtmlAttribute(explorerRoute('icon', 'XCP') + '.png') + '\' data-src=\'' + escapeHtmlAttribute(explorerRoute('icon', item.asset) + '.png') + '\' class=\'fw-icon-20 margin-right-5 lazy-load\'>' + escapeHtmlAttribute(asset) + '">' + escapeHtmlAttribute(asset) + '</option>';
             });
         }
 
     }
+    if(!html)
+        html = '<option value="" disabled selected>No tokens available</option>';
     el.html(html);
     el.selectpicker({ width: '100%' });
     el.selectpicker("refresh");
@@ -102,25 +115,9 @@ $(document).ready(function(){
         // Update the available amount if the function exist
         if(typeof updateAvailableQuantity === 'function')
             updateAvailableQuantity();
-        // Callback function to handle saving current asset information
-        var cb = function(o){
-            FW.ASSET_INFO = o;
-            btc_info = getAssetPrice('BTC',true);
-            xcp_info = getAssetPrice('XCP',true);
-            // Handle enabling/disabling the fiat field based on if we detect some estimated BTC value
-            if(o.estimated_value.btc=='0.00000000'){
-                $('#amount-value').prop('disabled',true);
-                $('#escrow-amount-value').prop('disabled',true);
-                $('#give-amount-value').prop('disabled',true);
-            } else {
-                $('#amount-value').prop('disabled',false);
-                $('#escrow-amount-value').prop('disabled',false);
-                $('#give-amount-value').prop('disabled',false);
-            }
-        }
         // If this is BTC, hardcode the values and skip getting asset info
         if(val=='BTC'){
-            cb({
+            updateTokenNameAssetInfo({
                 asset: "BTC",
                 estimated_value: {
                     btc: '1.00000000',
@@ -133,8 +130,12 @@ $(document).ready(function(){
             $('#memo').val('');
         } else {
             $('#memo').attr('disabled', false);
+            if(!val){
+                updateTokenNameAssetInfo(null);
+                return;
+            }
             // Get asset info and run callback
-            getAssetInfo(val, cb);
+            getAssetInfo(val, updateTokenNameAssetInfo);
         }
     });
 

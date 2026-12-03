@@ -121,4 +121,8 @@ function updateMarketDepthChart( market, orderbook ){
 
 }
 
+// Draw now if the order book arrived before this partial loaded.
+if(FW.MARKET_NAME && FW.MARKET_DATA && FW.MARKET_DATA[FW.MARKET_NAME] && FW.MARKET_DATA[FW.MARKET_NAME].orderbook)
+    updateMarketDepthChart(FW.MARKET_NAME, FW.MARKET_DATA[FW.MARKET_NAME].orderbook);
+
 </script>

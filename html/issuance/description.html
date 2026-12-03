@@ -26,11 +26,28 @@ function generateTransaction(callback=null, broadcast=false){
     var vals      = array2Object($('#change-description-form').serializeArray()),
         network   = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',
         amt_sat   = getSatoshis(vals.amount),
-        asset     = (vals.name!='') ? vals.name : 'A' + Math.floor(Math.random() * 9999999999999999999);
+        asset     = (vals.name!='') ? vals.name : false,
         fee_sat   = getSatoshis(vals['fee-amount']),
-        divisible = (FW.ASSET_INFO.divisible) ? true : false,
         command   = (broadcast) ? 'cpIssuance' : 'createIssuance';
-    eval(command)(network, vals.source, asset, amt_sat, divisible, vals.description, null, fee_sat, false, callback);
+    var failed = function(){
+        // Report only on submit (fee-size estimates run before a token is chosen)
+        if(broadcast)
+            dialogMessage('Asset Information Unavailable', 'Unable to retrieve token divisibility. Please try again.', true);
+        if(typeof callback === 'function')
+            callback(false);
+    };
+    if(!asset){
+        failed();
+        return;
+    }
+    getAssetInfo(asset, function(info){
+        if(!info || typeof info.divisible !== 'boolean'){
+            failed();
+            return;
+        }
+        FW.ASSET_INFO = info;
+        eval(command)(network, vals.source, asset, amt_sat, info.divisible, vals.description, null, fee_sat, false, callback);
+    }, false, failed);
 }
 
 $(document).ready(function(){
@@ -124,12 +141,12 @@ $(document).ready(function(){
                 if(tx){
                     dialogClose('dialog-change-description');
                     dialogMessage('<i class="fa fa-lg fa-edit"></i> Description Change Successful', '<center>Your issuance has been broadcast to the network and your token description should be updated shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API +'/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                                  '<br/><br/><a class="btn btn-success" href="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/tx/' + encodeURIComponent(tx)) + '" target="_blank">View Transaction</a></center>');
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-question-circle"></i> Confirm Description Change?',
-                msg   = getConfirmationMessage('<center>Change <b>' + vals.name + '</b> description to \'' + stripHtml(vals.description) + '\'</center>', vals);
+                msg   = getConfirmationMessage('<center>Change <b>' + escapeHtml(vals.name) + '</b> description to \'' + escapeHtml(stripHtml(vals.description)) + '\'</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

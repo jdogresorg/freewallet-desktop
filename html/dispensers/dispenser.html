@@ -53,7 +53,7 @@ function doneCb(tx){
     if(tx){
         dialogClose('dialog-dispenser');
         dialogMessage('<i class="fa fa-lg fa-arrows-h"></i> Create Dispenser Successful', '<center>Your dispenser transaction has been sent to the network and should be included to a block shortly.' +
-                      '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                      '<br/><br/><a class="btn btn-success" href="' + escapeHtmlAttribute(safeHttpUrl(FW.EXPLORER_API).replace(/\/$/, '') + '/tx/' + encodeURIComponent(tx)) + '" target="_blank">View Transaction</a></center>');
     }
 }
 
@@ -62,8 +62,8 @@ function doneCb(tx){
 function confirmCreateDispenser(vals){
     // Confirm the action with the user
     var title  = '<i class="fa fa-lg fa-fw fa-arrows-h"></i> Confirm Create Dispenser?',
-        msg    = '<center>Escrow <b>' + vals['escrow-amount'] + ' ' + vals.name + '</b> in a dispenser at <br><b>' + vals.destination + '</b>';
-    msg += '<br>Dispense <b>' + vals['give-amount'] + ' ' + vals.name + '</b> for <b>' + vals['btc-amount'] + ' BTC</b> each?</center>';
+        msg    = '<center>Escrow <b>' + escapeHtml(vals['escrow-amount']) + ' ' + escapeHtml(vals.name) + '</b> in a dispenser at <br><b>' + escapeHtml(vals.destination) + '</b>';
+    msg += '<br>Dispense <b>' + escapeHtml(vals['give-amount']) + ' ' + escapeHtml(vals.name) + '</b> for <b>' + escapeHtml(vals['btc-amount']) + ' BTC</b> each?</center>';
     dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
 }
 
