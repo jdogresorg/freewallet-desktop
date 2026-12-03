@@ -19,5 +19,14 @@
     "icon": "misc/FreeWallet.png",
     "installer": "misc/install.sh",
     "desktop": "misc/FreeWallet-Classic.desktop"
+  },
+  "windows": {
+    "icon": "images/freewallet.ico",
+    "productName": "FreeWallet Classic",
+    "companyName": "FreeWallet.io",
+    "companyShortName": "freewallet.io",
+    "productShortName": "FW",
+    "internalName": "fw_exe",
+    "copyright": "2026 FreeWallet.io"
   }
 }

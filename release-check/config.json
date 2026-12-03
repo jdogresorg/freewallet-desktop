@@ -1,0 +1,47 @@
+{
+  "watchAddress": "1Lfm6jXgCQi8LvjpgFHa2F4hdr1uJVa5t4",
+  "appOwnedHosts": [
+    "classic-api.tokenscan.io",
+    "classic.tokenscan.io",
+    "freewallet.io"
+  ],
+  "compose": {
+    "destination": "bc1q50kxp76j9l0k9jgwasvcz4mcz0v03fv2y5pdxx",
+    "destination2": "1FWDonkMbC6hL64JiysuggHnUAw2CKWszs",
+    "token": "XCP",
+    "token2": "XCP",
+    "ownedToken": "FREEWALLET",
+    "dividendToken": "XCP",
+    "amount": "0.00000001",
+    "amount2": "0.00000002",
+    "issuanceAmount": "1",
+    "dividendAmount": "0.00000001",
+    "dispenserEscrow": "0.00000002",
+    "dispenserGive": "0.00000001",
+    "dispenserBtc": "0.00001000",
+    "orderGiveToken": "XCP",
+    "orderGiveAmount": "0.00000001",
+    "orderGetAmount": "0.00001000",
+    "newAssetPrefix": "RCHK",
+    "serverDefects": [
+      "validate() missing 1 required positional argument: 'tag'"
+    ]
+  },
+  "testnet": {
+    "sourceAddress": "muiK8xsGRscw7S9cATx2ywEPiPjiVNAfmS",
+    "destination": "muL1PNBGvy2qVjt3xqww1WkqukEYH95brH",
+    "destination2": "muC6xB4PEEQWHFWSRSXvjdSMhbSSGm3Qdo",
+    "token": "A2633806459052975000",
+    "btcAmount": 0.00001,
+    "tokenAmount": "1",
+    "multiAmount": "1",
+    "issuanceAmount": "1",
+    "feeRateSatVb": 3,
+    "maxFeeBtc": 0.00002,
+    "totalSpendCapBtc": 0.0002,
+    "counterpartyTxApi": "https://classic-testnet.tokenscan.io/api/tx",
+    "serverRefusals": [
+      "enhanced sends are not enabled"
+    ]
+  }
+}

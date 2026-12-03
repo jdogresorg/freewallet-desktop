@@ -26,6 +26,19 @@ const SUPPORTED_PLATFORMS = new Set([
   "win-ia32",
   "linux-x64",
 ]);
+// Community FFmpeg builds with the proprietary codecs (AAC, H.264) that stock NW.js leaves out
+// (published SHA-256 values from https://github.com/nwjs-ffmpeg-prebuilt/nwjs-ffmpeg-prebuilt/releases)
+const FFMPEG_PREBUILT = {
+  "0.121.0": {
+    "osx-arm64": "2b2a0d9eed6a23e39f243296ca336450c8483cc097f438236c0d8a93c60440b5",
+    "osx-x64": "bd6896eff8b4d95939b4934d2d71a8529ec65b65800bbd8ead1da61334ecb05b",
+    "win-x64": "7d6fdb469cc4361b6e250810e03ab51da28440ca6db3d498c613114b232fbd36",
+    "win-ia32": "279d0b44ce8e6b0324ead22a8b73a898f3e3b3b202a36097d3eb0dc25dad1fe1",
+    "linux-x64": "38fc9c42f528da48cec2b20dc73fc109a0095ead15e23d62ad47e20f75ad0ab6",
+  },
+};
+const FFMPEG_LIBRARY = { osx: "libffmpeg.dylib", win: "ffmpeg.dll", linux: "libffmpeg.so" };
+
 const STAGE_ENTRIES = ["css", "html", "images", "js", "index.html", "package.json"];
 
 function usage(message) {
@@ -160,6 +173,15 @@ function validateConfig(config, appDir) {
   for (const key of ["icon", "installer", "desktop"]) {
     configPath(appDir, config.linux[key], `linux.${key}`);
   }
+  if (!config.windows || typeof config.windows !== "object") {
+    throw new Error("windows configuration is required");
+  }
+  configPath(appDir, config.windows.icon, "windows.icon");
+  for (const key of ["productName", "companyName", "companyShortName", "productShortName", "internalName", "copyright"]) {
+    if (typeof config.windows[key] !== "string" || config.windows[key] === "") {
+      throw new Error(`windows.${key} is required`);
+    }
+  }
 }
 
 function archiveName(version, flavor, platform) {
@@ -216,6 +238,55 @@ async function ensureArchive(cacheDir, version, flavor, platform) {
   }
   console.log(`Verified ${filename}`);
   return { archivePath, filename };
+}
+
+// Download, verify and extract the community FFmpeg library for one platform, returning its path
+async function ensureFfmpeg(cacheDir, version, platform) {
+  const wanted = FFMPEG_PREBUILT[version] && FFMPEG_PREBUILT[version][platform];
+  if (!wanted) {
+    throw new Error(`no pinned community FFmpeg build for NW.js ${version} ${platform}; add its SHA-256 to FFMPEG_PREBUILT`);
+  }
+  const dir = join(cacheDir, "ffmpeg", version);
+  await mkdir(dir, { recursive: true });
+  const filename = `${version}-${platform}.zip`;
+  const zipPath = join(dir, filename);
+  if (!(await exists(zipPath))) {
+    await download(`https://github.com/nwjs-ffmpeg-prebuilt/nwjs-ffmpeg-prebuilt/releases/download/${version}/${filename}`, zipPath);
+  }
+  const actual = await sha256(zipPath);
+  if (actual !== wanted) {
+    throw new Error(`SHA-256 mismatch for ${zipPath}: expected ${wanted}, got ${actual}`);
+  }
+  console.log(`Verified ${filename}`);
+  const root = await ensureExtracted(join(cacheDir, "ffmpeg"), { archivePath: zipPath, filename });
+  const library = FFMPEG_LIBRARY[platform.split("-")[0]];
+  const found = await findFiles(root, library);
+  if (found.length !== 1) {
+    throw new Error(`expected one ${library} in ${filename}, found ${found.length}`);
+  }
+  return found[0];
+}
+
+// List regular files with a given name below a directory (symlinks are skipped)
+async function findFiles(root, name) {
+  const out = [];
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) out.push(...(await findFiles(path, name)));
+    else if (entry.isFile() && entry.name === name) out.push(path);
+  }
+  return out;
+}
+
+// Replace the stock FFmpeg library in a built runtime with the community build
+async function replaceFfmpeg(root, source) {
+  const name = source.split("/").at(-1);
+  const targets = await findFiles(root, name);
+  if (targets.length !== 1) {
+    throw new Error(`expected one ${name} under ${root}, found ${targets.length}`);
+  }
+  await cp(source, targets[0], { force: true });
+  console.log(`Replaced ${relative(root, targets[0])} with the community FFmpeg build`);
 }
 
 async function ensureExtracted(cacheDir, archive) {
@@ -345,7 +416,7 @@ function addUrlSchemes(plist, schemes) {
   }
 }
 
-async function buildMac({ appDir, config, name, version, platformDir, extractionRoot, stage }) {
+async function buildMac({ appDir, config, name, version, platformDir, extractionRoot, stage, ffmpeg }) {
   if (process.platform !== "darwin") {
     throw new Error("macOS builds require macOS because PlistBuddy updates Info.plist");
   }
@@ -360,6 +431,7 @@ async function buildMac({ appDir, config, name, version, platformDir, extraction
   const appNw = join(appPath, "Contents", "Resources", "app.nw");
   await mkdir(appNw);
   await copyChildren(stage, appNw);
+  await replaceFfmpeg(join(appPath, "Contents", "Frameworks"), ffmpeg);
   await cp(configPath(appDir, config.macIcon, "macIcon"), join(appPath, "Contents", "Resources", "app.icns"), {
     force: true,
   });
@@ -375,10 +447,63 @@ async function buildMac({ appDir, config, name, version, platformDir, extraction
   return appPath;
 }
 
-async function buildWindows({ name, platformDir, extractionRoot, stage }) {
+// Brand the Windows exe with the wallet icon and version strings, as releases before 2.1.0 / 0.10.0 were
+async function brandWindowsExe(exePath, { appDir, config, name, version }) {
+  const PE = await import("pe-library");
+  const ResEdit = await import("resedit");
+  const win = config.windows;
+  const exe = PE.NtExecutable.from(await readFile(exePath), { ignoreCert: true });
+  const res = PE.NtExecutableResource.from(exe);
+  const ico = ResEdit.Data.IconFile.from(await readFile(configPath(appDir, win.icon, "windows.icon")));
+  const groups = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries);
+  const main = groups.find((group) => group.id === "IDR_MAINFRAME") ?? groups[0];
+  if (!main) {
+    throw new Error(`no icon group found in ${exePath}`);
+  }
+  ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, main.id, main.lang, ico.icons.map((icon) => icon.data));
+  const info = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0];
+  if (!info) {
+    throw new Error(`no version info found in ${exePath}`);
+  }
+  const [major, minor, patch] = version.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  info.setFileVersion(major, minor, patch, 0);
+  info.setProductVersion(major, minor, patch, 0);
+  for (const language of info.getAllLanguagesForStringValues()) {
+    for (const key of ["LastChange"]) {
+      info.removeStringValue(language, key);
+    }
+    info.setStringValues(language, {
+      CompanyName: win.companyName,
+      CompanyShortName: win.companyShortName,
+      ProductName: win.productName,
+      ProductShortName: win.productShortName,
+      ProductVersion: version,
+      FileDescription: win.productName,
+      FileVersion: version,
+      LegalCopyright: win.copyright,
+      InternalName: win.internalName,
+      OriginalFilename: `${name}.exe`,
+    });
+  }
+  info.outputToResourceEntries(res.entries);
+  res.outputResource(exe);
+  await writeFile(exePath, Buffer.from(exe.generate()));
+
+  // Re-read the written exe so a silent resource write failure stops the build
+  const check = PE.NtExecutableResource.from(PE.NtExecutable.from(await readFile(exePath), { ignoreCert: true }));
+  const written = ResEdit.Resource.IconGroupEntry.fromEntries(check.entries).find((group) => group.id === main.id);
+  const strings = ResEdit.Resource.VersionInfo.fromEntries(check.entries)[0].getStringValues(info.getAllLanguagesForStringValues()[0]);
+  if (!written || written.icons.length !== ico.icons.length || strings.ProductName !== win.productName || strings.ProductVersion !== version) {
+    throw new Error(`branding ${exePath} did not take effect`);
+  }
+}
+
+async function buildWindows({ appDir, config, name, version, platformDir, extractionRoot, stage, ffmpeg }) {
   const root = await runtimeRoot(extractionRoot, "nw.exe");
   await copyChildren(root, platformDir);
+  await replaceFfmpeg(platformDir, ffmpeg);
   await rename(join(platformDir, "nw.exe"), join(platformDir, `${name}.exe`));
+  await brandWindowsExe(join(platformDir, `${name}.exe`), { appDir, config, name, version });
   await copyChildren(stage, platformDir);
   return platformDir;
 }
@@ -401,12 +526,13 @@ async function validateLinuxMetadata(appDir, config, name) {
   }
 }
 
-async function buildLinux({ appDir, config, name, platformDir, extractionRoot, stage }) {
+async function buildLinux({ appDir, config, name, platformDir, extractionRoot, stage, ffmpeg }) {
   await validateLinuxMetadata(appDir, config, name);
   const root = await runtimeRoot(extractionRoot, "nw");
   const bundle = join(platformDir, name);
   await mkdir(bundle);
   await copyChildren(root, bundle);
+  await replaceFfmpeg(bundle, ffmpeg);
   await rename(join(bundle, "nw"), join(bundle, name));
   await chmod(join(bundle, name), 0o755);
   await copyChildren(stage, bundle);
@@ -444,6 +570,7 @@ async function main() {
     console.log(`\nBuilding ${packageJson.name} ${packageJson.version} for ${platform}`);
     const archive = await ensureArchive(cacheDir, options.nw, options.flavor, platform);
     const extractionRoot = await ensureExtracted(cacheDir, archive);
+    const ffmpeg = await ensureFfmpeg(cacheDir, options.nw, platform);
     const platformDir = join(appOut, platform);
     await mkdir(platformDir);
     const common = {
@@ -454,6 +581,7 @@ async function main() {
       platformDir,
       extractionRoot,
       stage,
+      ffmpeg,
     };
     if (platform.startsWith("osx-")) {
       built.push(await buildMac(common));
