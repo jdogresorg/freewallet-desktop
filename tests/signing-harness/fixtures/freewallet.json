@@ -1,0 +1,662 @@
+{
+  "wallet": "freewallet",
+  "note": "Frozen offline fixtures. Fake prevouts; nothing here exists on any network. Key material lives only in test-keys.json.",
+  "generatedAt": "2026-11-30T23:06:49.836Z",
+  "expected": {
+    "hdP2pkhMainnet": [
+      "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "1FBp7UazCVijLT9z4y1AkMYYsd38FrvPga",
+      "1Q6arZTewXWJkTM8RAgpg64bkfqpGGHbev",
+      "186Cfqb35A5ajmoZsqtdRsTwSCvdUaUf6",
+      "1Np8MR5ixHw25p4Bn4YB8qkhQsyC1EVbGS",
+      "18PUokNifq7MwmuSXjVaSe46kLxPcSiJjo",
+      "17Wgzkf8M9Girxx8dsd1RGiNHMsS8iKpPW",
+      "1FbM3qV1c64SxsAZuDSmbLQisvEZLPHuh8",
+      "1PHahin8biQthE5qTTEGyFrYSHmxgMvBZX",
+      "1FzDg4onqsBiP2U34gvrD1m1tyLqk4MQUk"
+    ],
+    "hdP2pkhTestnet": [
+      "msUqdfcvCx5fezeAwc88zqZbDJyuJNNSj2",
+      "muhmQXfy1X9z7ZdbnXyYaGksjcdqCmRMtT",
+      "n4cY9cYdkYwZXZpk8jfCW1GvcfSXHXMFh9",
+      "mfe3VivZr6bLMrFRHSpGTM5noRodUG95b6",
+      "n3L5eUAhmKNGrvXoVdWYxky2GsZtuqvceC",
+      "mnuS6oThUrYcitP4FJTxGZGRcLZ6bSP3BS",
+      "mn2eHok7AAhye5RkMSbPFBvh9MU96rYkeZ",
+      "mv7JLtZzR7VhjyeBcnR9RFd3juqGFhctzD",
+      "n3oXzms7Qjr9ULZTB2CeoB4sJHNfhRdPfL",
+      "mvWAy7tmetcyA8wenFuE2vyLkxwYcv4oC1"
+    ],
+    "imported": {
+      "c": "1KJJGkutZex9KMxvn4e4eoz6rQnBtftbTt",
+      "u": "17Mie5YJFRMiwG8HY8ZrCdyNkgyKt5csnL",
+      "w": "bc1qs8dumlz95nj2ncnjt8xmrux3ad89yclgak6jkw"
+    },
+    "hdBech32Mainnet": [
+      "bc1qsva3mnunmas9yc7jz450nnmrep2u6q7sayq4tl",
+      "bc1qnwwn7450nxg4p9s3ua49hfmtnptk62g9eujvt7",
+      "bc1ql4vnhtnyclryueja436s28839hcduw0dt46unx",
+      "bc1qq9t5pc7tgdq0zymszt6szpnxxngckkgwyq00n5",
+      "bc1qaaz9g2aa8dge738a3hq5qa9kuhy3rf7dpvf22k",
+      "bc1q2yynuvpeyymmwcur4qr87rnfjt60fyr5mxlky7",
+      "bc1qgahrg5y2uu8g58sfvnzp4p4kljqzfalfxvcgvz",
+      "bc1q5qg28sqqmmpfl6ss4wzjm5460u88yh7sc2l578",
+      "bc1q736cusk28r94gaf00jq37gx4dmhckq8fj0jmkd",
+      "bc1q53jqe4w5cktvyueehspwumgfqhnrdh7cv27ajj"
+    ],
+    "hdBech32Testnet": [
+      "tb1qsva3mnunmas9yc7jz450nnmrep2u6q7shzmxsv",
+      "tb1qnwwn7450nxg4p9s3ua49hfmtnptk62g9n6flsd",
+      "tb1ql4vnhtnyclryueja436s28839hcduw0dpnp0g4",
+      "tb1qq9t5pc7tgdq0zymszt6szpnxxngckkgwwx5ug8",
+      "tb1qaaz9g2aa8dge738a3hq5qa9kuhy3rf7dt2je39",
+      "tb1q2yynuvpeyymmwcur4qr87rnfjt60fyr53qy9ld",
+      "tb1qgahrg5y2uu8g58sfvnzp4p4kljqzfalfv2rmh3",
+      "tb1q5qg28sqqmmpfl6ss4wzjm5460u88yh7sjvy895",
+      "tb1q736cusk28r94gaf00jq37gx4dmhckq8fcffgd7",
+      "tb1q53jqe4w5cktvyueehspwumgfqhnrdh7cxv9wfp"
+    ]
+  },
+  "prevTxs": {
+    "8b0250b27507819e5f58ac5f87ac582358d8184a51ea690552f6afc2dcd37891": "0100000001d0de28f8a5c89d3030f4cd8b1300f52983851f718fa14fb78bae6549a85e118d0000000000ffffffff01a0860100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "f8493334a1c450171f5eac939360a950c43f2d356d5d3c0ea92440628a2e77ae": "0100000001fa5f6ef34c6ad57599b679a6916c9a45cc66945be889df8445c7a245abb4d2930000000000ffffffff01a0860100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "3d167d19122fb36005cef793ce9cdbe4fd09a2f92193cf78333aeb3de77068c0": "0100000001408521b98028c5dc6ca322721d6d7b5a79e397735c7333f8fc0edf5949254a870000000000ffffffff01a0860100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "3d573851717a6785dbbfcc04e1665aadd72a8b054426fb44034dfe22167f56ab": "010000000159355c6eeff923021d6ddea98fa668c1def57a6de1895e92c441807190c645120000000000ffffffff01a0860100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "8937cc5c3b8005f893507b917c596c01d22d6cf8a0ef24ae63ac0ab0b97f8571": "01000000017c3e6f1da767670b75e7a7f2c0ad13d814d8bc2b3934bd821372a8725e54c95a0000000000ffffffff01a0860100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "64fee0d00945d599a6ace09219a7a72c805833e72ddfa6210cc75dd58aba217e": "01000000013d199ffce660b1bbdd729e957278460d36a638936a0d65782ca00b8e4ce9da940000000000ffffffff01a0860100000000001976a914a010a3c000dec29fea10ab852dd2ba7f0e725fd088ac00000000",
+    "0bd7b13eb5853c963cb9c1b44115b30a67650658bc32dad9e73a531f8e5ceb55": "0100000001fad83f4431b0fbbf8b68606773b77014b03ff81297e48b55452fda83bd00978d0000000000ffffffff01a0860100000000001976a914c8b7c0ccdc81a5cc96239994a703b2e464f317cf88ac00000000",
+    "deeecb712d3ac59c074be350012aff269dbeb4813608e03e62fec7353e47c9d1": "01000000015c05e64064075435673d34a6a21e5d9a42116193a192456c295e2f6a397dd1af0000000000ffffffff01a0860100000000001976a91445bbd5292a3b97b8b59dec483bfaa8ed9ffd434388ac00000000",
+    "13012af93c7c817251793f3ab0bdb5ce6d8c85a82d4b727477500717ed1d4c29": "0100000001141a55573a84fff87826cd482b56f605cff5d57fca6491fb2677b5b2535f66d30000000000ffffffff01a0860100000000004751210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f52ae00000000",
+    "156f9965510ee600dba614426048eb810e70dd39a97bdfd5e0728eeab4849a97": "0100000001b3c8fd55d75cdc6bfad6f138b197a9ff6f452942ae3a77d8c579130f837429bc0000000000ffffffff01a0860100000000004751210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b52ae00000000",
+    "27af54f4f743c636bec0818af7d03eba86e33c3aae5df67d091a1be35e03dcf1": "0100000001931f13bba41f913fad8d964ce1ce4c2a8926f500ca821b1ffe94043bdc0ddd010000000000ffffffff01a0860100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "d397a0ac69a2c084f4581bf95485dafcb87026e9eecaf9d2e6a68b0faaf1f3b6": "0100000001878df5870a3b4711384f3300d1eddabcc0b86d95805b3894e910f053d79806690000000000ffffffff01a0860100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+    "bab3e56f7dfb27d7755d718c879601c1a1d793a095aeafa0e2863c9171556d8e": "0100000001bdf372d8e4c685cf62b7b4b5304160c75b7bde9a75e0fed90979d9b5893051180000000000ffffffff01a08601000000000017a914b02c4b04c629c25e44fc8708e2a9a3e4506a36cb8700000000",
+    "e99797749fb041aef9642051004a24d30e1a39e906916014249deec6e1eaacde": "01000000016b4f0c0fdfd33399fea80c7c164ee65bdac6d8bb6d09eda2faab72ab373f9cc00000000000ffffffff01a086010000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+    "8cc2fdf329dff024fc91b08d90830c0f7d3c46cf20a71e409dad29d7abfeeb15": "010000000137c8dfbcd694205f1c590ffbcb1ae6140884b0617a80883ded6d6d358e8d13c60000000000ffffffff01a086010000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+    "2d01975b0497daf1572dd5da8fa1099c2b4c170f6e7de4ad0aa1f22bd511f77d": "0100000001513e9e2932fcef4fdb0972b5d4d7f8f2f01349983f0e6b819b07712f95e59fb60000000000ffffffff01a086010000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+    "6001727df1b6ed5992479c6924f642fd7264d86ecce3e36249aaecd51d1c4766": "0100000001a4299d7ae4c5538c78009106cf7b95f947c6793a2b5e6bc3c9f9a5dc18151b4d0000000000ffffffff01a086010000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+    "13bcbd372b5ad01e0e1e46703dfea3cc75358e47a79bd9dee3f120dc19088b6d": "01000000015c5678237516262ee75dfac28415c5acc78fa45c8a2866eaede79105649341e60000000000ffffffff01a086010000000000160014015740e3cb4340f1137012f501066634d18b590e00000000",
+    "a10af242aa08114f9efa26563375e8c873522c8563378133a3f42b969b773304": "0100000001f70eb43941eab50dc0dd2110a317e1427495042571fe61b4fd66937d6d31b89f0000000000ffffffff01a08601000000000016001481dbcdfc45a4e4a9e27259cdb1f0d1eb4e5263e800000000",
+    "965244f6e813e81de10e4c4e998dc3eb812998820818d86aaa0fbaf34858ae84": "01000000015c595301c1bf04211000d4d892985a3be9deee4d43a5ec2334185aded5a377a80000000000ffffffff01a086010000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+    "7f8e4eae02c6d1cd81e14486dbb5ca9b0370cc9cc1c39d8b4a34cc2f1d047905": "0100000001a4760c955d7d8766d31f9bf883b11f40ff500405ca18ea63fbb863c001d8888b0000000000ffffffff01a0860100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000"
+  },
+  "utxos": {
+    "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta": [
+      {
+        "txid": "8b0250b27507819e5f58ac5f87ac582358d8184a51ea690552f6afc2dcd37891",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "f8493334a1c450171f5eac939360a950c43f2d356d5d3c0ea92440628a2e77ae",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "3d167d19122fb36005cef793ce9cdbe4fd09a2f92193cf78333aeb3de77068c0",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "3d573851717a6785dbbfcc04e1665aadd72a8b054426fb44034dfe22167f56ab",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "8937cc5c3b8005f893507b917c596c01d22d6cf8a0ef24ae63ac0ab0b97f8571",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "13012af93c7c817251793f3ab0bdb5ce6d8c85a82d4b727477500717ed1d4c29",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "156f9965510ee600dba614426048eb810e70dd39a97bdfd5e0728eeab4849a97",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "d397a0ac69a2c084f4581bf95485dafcb87026e9eecaf9d2e6a68b0faaf1f3b6",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "7f8e4eae02c6d1cd81e14486dbb5ca9b0370cc9cc1c39d8b4a34cc2f1d047905",
+        "vout": 0,
+        "value": 100000
+      }
+    ],
+    "1FbM3qV1c64SxsAZuDSmbLQisvEZLPHuh8": [
+      {
+        "txid": "64fee0d00945d599a6ace09219a7a72c805833e72ddfa6210cc75dd58aba217e",
+        "vout": 0,
+        "value": 100000
+      }
+    ],
+    "1KJJGkutZex9KMxvn4e4eoz6rQnBtftbTt": [
+      {
+        "txid": "0bd7b13eb5853c963cb9c1b44115b30a67650658bc32dad9e73a531f8e5ceb55",
+        "vout": 0,
+        "value": 100000
+      }
+    ],
+    "17Mie5YJFRMiwG8HY8ZrCdyNkgyKt5csnL": [
+      {
+        "txid": "deeecb712d3ac59c074be350012aff269dbeb4813608e03e62fec7353e47c9d1",
+        "vout": 0,
+        "value": 100000
+      }
+    ],
+    "msUqdfcvCx5fezeAwc88zqZbDJyuJNNSj2": [
+      {
+        "txid": "27af54f4f743c636bec0818af7d03eba86e33c3aae5df67d091a1be35e03dcf1",
+        "vout": 0,
+        "value": 100000
+      }
+    ],
+    "bc1qsva3mnunmas9yc7jz450nnmrep2u6q7sayq4tl": [
+      {
+        "txid": "e99797749fb041aef9642051004a24d30e1a39e906916014249deec6e1eaacde",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "8cc2fdf329dff024fc91b08d90830c0f7d3c46cf20a71e409dad29d7abfeeb15",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "2d01975b0497daf1572dd5da8fa1099c2b4c170f6e7de4ad0aa1f22bd511f77d",
+        "vout": 0,
+        "value": 100000
+      },
+      {
+        "txid": "6001727df1b6ed5992479c6924f642fd7264d86ecce3e36249aaecd51d1c4766",
+        "vout": 0,
+        "value": 100000
+      }
+    ],
+    "bc1qq9t5pc7tgdq0zymszt6szpnxxngckkgwyq00n5": [
+      {
+        "txid": "13bcbd372b5ad01e0e1e46703dfea3cc75358e47a79bd9dee3f120dc19088b6d",
+        "vout": 0,
+        "value": 100000
+      }
+    ],
+    "bc1qs8dumlz95nj2ncnjt8xmrux3ad89yclgak6jkw": [
+      {
+        "txid": "a10af242aa08114f9efa26563375e8c873522c8563378133a3f42b969b773304",
+        "vout": 0,
+        "value": 100000
+      }
+    ],
+    "tb1qsva3mnunmas9yc7jz450nnmrep2u6q7shzmxsv": [
+      {
+        "txid": "965244f6e813e81de10e4c4e998dc3eb812998820818d86aaa0fbaf34858ae84",
+        "vout": 0,
+        "value": 100000
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "freewallet-p2pkh-hd0-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "02000000019178d3dcc2aff6520569ea514a18d8582358ac875fac585f9e810775b250028b0000000000ffffffff0250c30000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac80bb0000000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "8b0250b27507819e5f58ac5f87ac582358d8184a51ea690552f6afc2dcd37891",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2pkh-hd0-party-opreturn",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "0200000001ae772e8a624024a90e3c5d6d352d3fc450a9609393ac5e1f1750c4a1343349f80000000000ffffffff0322020000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac00000000000000001e6a1c4841524e4553533079911a10b3475630e1dbb552213765dc0d087a9bae7c0100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "f8493334a1c450171f5eac939360a950c43f2d356d5d3c0ea92440628a2e77ae",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2pkh-hd0-party-multisig-data",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "0200000001c06870e73deb3a3378cf9321f9a209fde4db9cce93f7ce0560b32f12197d163d0000000000ffffffff0322020000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac781e00000000000069512102bb98cf1ab7d5ebfcb00a1c15f88b1faa221101f3b85e238107b8c591db3994f1210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b53ae365e0100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "3d167d19122fb36005cef793ce9cdbe4fd09a2f92193cf78333aeb3de77068c0",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2pkh-hd0-two-inputs",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "0200000002ab567f1622fe4d0344fb2644058b2ad7ad5a66e104ccbfdb85677a715138573d0000000000ffffffff71857fb9b00aac63ae24efa0f86c2dd2016c597c917b5093f805803b5ccc37890000000000ffffffff02a0860100000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acd07e0100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "3d573851717a6785dbbfcc04e1665aadd72a8b054426fb44034dfe22167f56ab",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        },
+        {
+          "txid": "8937cc5c3b8005f893507b917c596c01d22d6cf8a0ef24ae63ac0ab0b97f8571",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2pkh-hd7-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1FbM3qV1c64SxsAZuDSmbLQisvEZLPHuh8",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "02000000017e21ba8ad55dc70c21a6df2de73358802ca7a71992e0aca699d54509d0e0fe640000000000ffffffff0250c30000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac80bb0000000000001976a914a010a3c000dec29fea10ab852dd2ba7f0e725fd088ac00000000",
+      "inputs": [
+        {
+          "txid": "64fee0d00945d599a6ace09219a7a72c805833e72ddfa6210cc75dd58aba217e",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914a010a3c000dec29fea10ab852dd2ba7f0e725fd088ac",
+          "type": "p2pkh",
+          "pubkey": "03643ab7a8e612eaee9020fa59daa2ce5f6a18ed77e5cd2ff0f3912b644fa8668f"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2pkh-wif-compressed-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1KJJGkutZex9KMxvn4e4eoz6rQnBtftbTt",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "020000000155eb5c8e1f533ae7d9da32bc580665670ab31541b4c1b93c963c85b53eb1d70b0000000000ffffffff0250c30000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac80bb0000000000001976a914c8b7c0ccdc81a5cc96239994a703b2e464f317cf88ac00000000",
+      "inputs": [
+        {
+          "txid": "0bd7b13eb5853c963cb9c1b44115b30a67650658bc32dad9e73a531f8e5ceb55",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914c8b7c0ccdc81a5cc96239994a703b2e464f317cf88ac",
+          "type": "p2pkh",
+          "pubkey": "02650e5a0d4ed324efb0d9dbf525cb417b8780f058db3fe8d16aaf07ce5a7f4515"
+        }
+      ],
+      "donation": false,
+      "signer": "import-c"
+    },
+    {
+      "id": "freewallet-p2pkh-wif-uncompressed-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "17Mie5YJFRMiwG8HY8ZrCdyNkgyKt5csnL",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "0200000001d1c9473e35c7fe623ee0083681b4be9d26ff2a0150e34b079cc53a2d71cbeede0000000000ffffffff0250c30000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac80bb0000000000001976a91445bbd5292a3b97b8b59dec483bfaa8ed9ffd434388ac00000000",
+      "inputs": [
+        {
+          "txid": "deeecb712d3ac59c074be350012aff269dbeb4813608e03e62fec7353e47c9d1",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a91445bbd5292a3b97b8b59dec483bfaa8ed9ffd434388ac",
+          "type": "p2pkh",
+          "pubkey": "04e93c3ec5f851941efbb4dcdff25d0be3a7f54fb05aab01cacd4057f80e926ea0baaf998a5a00e6b172e133491b8cb26a2d1f9996a109239dbe793ba9bb540193"
+        }
+      ],
+      "donation": false,
+      "signer": "import-u"
+    },
+    {
+      "id": "freewallet-bare-multisig-unsorted-input-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "0200000001294c1ded1707507774724b2da8858c6dceb5bdb03a3f795172817c3cf92a01130000000000ffffffff0250c30000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac80bb0000000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "13012af93c7c817251793f3ab0bdb5ce6d8c85a82d4b727477500717ed1d4c29",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "51210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f52ae",
+          "type": "bare-multisig",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-bare-multisig-sorted-input-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "0200000001979a84b4ea8e72e0d5df7ba939dd700e81eb48604214a6db00e60e5165996f150000000000ffffffff0250c30000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac80bb0000000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "156f9965510ee600dba614426048eb810e70dd39a97bdfd5e0728eeab4849a97",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "51210358d81fbc737e1547a5e71d0f194775562a816848154047893c028eff751e385f210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b52ae",
+          "type": "bare-multisig",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-testnet-p2pkh-hd0-send",
+      "fn": "signTransaction",
+      "network": "testnet",
+      "source": "msUqdfcvCx5fezeAwc88zqZbDJyuJNNSj2",
+      "destination": [
+        "mm1W4XR8xC6NKvLtw5rrB7smC6dJL7EPHW"
+      ],
+      "unsignedHex": "0200000001f1dc035ee31b1a097df65dae3a3ce386ba3ed0f78a81c0be36c643f7f454af270000000000ffffffff0250c30000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88ac80bb0000000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "27af54f4f743c636bec0818af7d03eba86e33c3aae5df67d091a1be35e03dcf1",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2pkh-hd0-donation",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "0200000001b6f3f1aa0f8ba6e6d2f9caeee92670b8fcda8554f91b58f484c0a269aca097d30000000000ffffffff0222020000000000001976a9143c3ecb1bc27eea032014344633ac49b4aaaf064a88acae7c0100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "d397a0ac69a2c084f4581bf95485dafcb87026e9eecaf9d2e6a68b0faaf1f3b6",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": true,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2sh-party-second-tx",
+      "fn": "signP2SHTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "16VYmULA9Af7YosHDWtUMCfSL72bR98vL1"
+      ],
+      "unsignedHex": "02000000018e6d5571913c86e2a0afae95a093d7a1c10196878c715d75d727fb7d6fe5b3ba0000000049481e94b8b31f79b3cddb5d44f496543a44ff8de0d3b4bb3748317a602eae199375210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4bad5175740087ffffffff0200000000000000001e6a1c4841524e4553533079911a10b3475630e1dbb552213765dc0d087a9bd07e0100000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "bab3e56f7dfb27d7755d718c879601c1a1d793a095aeafa0e2863c9171556d8e",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "a914b02c4b04c629c25e44fc8708e2a9a3e4506a36cb87",
+          "type": "p2sh-party",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b",
+          "scriptCode": "1e94b8b31f79b3cddb5d44f496543a44ff8de0d3b4bb3748317a602eae199375210383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4bad5175740087"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2wpkh-hd0-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "bc1qsva3mnunmas9yc7jz450nnmrep2u6q7sayq4tl",
+      "destination": [
+        "bc1q8slvkx7z0m4qxgq5x3rr8tzfkj427pj2qs3eh4"
+      ],
+      "unsignedHex": "0200000001deaceae1c6ee9d2414609106e9391a0ed3244a00512064f9ae41b09f749797e90000000000ffffffff0250c30000000000001600143c3ecb1bc27eea032014344633ac49b4aaaf064a80bb000000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+      "inputs": [
+        {
+          "txid": "e99797749fb041aef9642051004a24d30e1a39e906916014249deec6e1eaacde",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "0014833b1dcf93df605263d21568f9cf63c855cd03d0",
+          "type": "p2wpkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2wpkh-hd0-party-opreturn",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "bc1qsva3mnunmas9yc7jz450nnmrep2u6q7sayq4tl",
+      "destination": [
+        "bc1q8slvkx7z0m4qxgq5x3rr8tzfkj427pj2qs3eh4"
+      ],
+      "unsignedHex": "020000000115ebfeabd729ad9d401ea720cf463c7d0f0c83908db091fc24f0df29f3fdc28c0000000000ffffffff0322020000000000001600143c3ecb1bc27eea032014344633ac49b4aaaf064a00000000000000001e6a1c4841524e4553533079911a10b3475630e1dbb552213765dc0d087a9bae7c010000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+      "inputs": [
+        {
+          "txid": "8cc2fdf329dff024fc91b08d90830c0f7d3c46cf20a71e409dad29d7abfeeb15",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "0014833b1dcf93df605263d21568f9cf63c855cd03d0",
+          "type": "p2wpkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2wpkh-hd0-two-inputs",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "bc1qsva3mnunmas9yc7jz450nnmrep2u6q7sayq4tl",
+      "destination": [
+        "bc1q8slvkx7z0m4qxgq5x3rr8tzfkj427pj2qs3eh4"
+      ],
+      "unsignedHex": "02000000027df711d52bf2a10aade47d6e0f174c2b9c09a18fdad52d57f1da97045b97012d0000000000ffffffff66471c1dd5ecaa4962e3e3cc6ed86472fd42f624699c479259edb6f17d7201600000000000ffffffff02a0860100000000001600143c3ecb1bc27eea032014344633ac49b4aaaf064ad07e010000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+      "inputs": [
+        {
+          "txid": "2d01975b0497daf1572dd5da8fa1099c2b4c170f6e7de4ad0aa1f22bd511f77d",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "0014833b1dcf93df605263d21568f9cf63c855cd03d0",
+          "type": "p2wpkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        },
+        {
+          "txid": "6001727df1b6ed5992479c6924f642fd7264d86ecce3e36249aaecd51d1c4766",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "0014833b1dcf93df605263d21568f9cf63c855cd03d0",
+          "type": "p2wpkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2wpkh-hd3-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "bc1qq9t5pc7tgdq0zymszt6szpnxxngckkgwyq00n5",
+      "destination": [
+        "bc1q8slvkx7z0m4qxgq5x3rr8tzfkj427pj2qs3eh4"
+      ],
+      "unsignedHex": "02000000016d8b0819dc20f1e3ded99ba7478e3575cca3fe3d70461e0e1ed05a2b37bdbc130000000000ffffffff0250c30000000000001600143c3ecb1bc27eea032014344633ac49b4aaaf064a80bb000000000000160014015740e3cb4340f1137012f501066634d18b590e00000000",
+      "inputs": [
+        {
+          "txid": "13bcbd372b5ad01e0e1e46703dfea3cc75358e47a79bd9dee3f120dc19088b6d",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "0014015740e3cb4340f1137012f501066634d18b590e",
+          "type": "p2wpkh",
+          "pubkey": "02e473f7921e49fe97b198fcaaca18a9f7d99e4ea9b4b70cb4c30e5490ccce4bdb"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2wpkh-wif-imported-send",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "bc1qs8dumlz95nj2ncnjt8xmrux3ad89yclgak6jkw",
+      "destination": [
+        "bc1q8slvkx7z0m4qxgq5x3rr8tzfkj427pj2qs3eh4"
+      ],
+      "unsignedHex": "02000000010433779b962bf4a333813763852c5273c8e875335626fa9e4f1108aa42f20aa10000000000ffffffff0250c30000000000001600143c3ecb1bc27eea032014344633ac49b4aaaf064a80bb00000000000016001481dbcdfc45a4e4a9e27259cdb1f0d1eb4e5263e800000000",
+      "inputs": [
+        {
+          "txid": "a10af242aa08114f9efa26563375e8c873522c8563378133a3f42b969b773304",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "001481dbcdfc45a4e4a9e27259cdb1f0d1eb4e5263e8",
+          "type": "p2wpkh",
+          "pubkey": "0302672374ae4402f7c5cac3a419c1cd14bca8b9e698b33f36379e66bb48bd6d04"
+        }
+      ],
+      "donation": false,
+      "signer": "import-w"
+    },
+    {
+      "id": "freewallet-testnet-p2wpkh-hd0-send",
+      "fn": "signTransaction",
+      "network": "testnet",
+      "source": "tb1qsva3mnunmas9yc7jz450nnmrep2u6q7shzmxsv",
+      "destination": [
+        "tb1q8slvkx7z0m4qxgq5x3rr8tzfkj427pj22k22vx"
+      ],
+      "unsignedHex": "020000000184ae5848f3ba0faa6ad8180882982981ebc38d994e4c0ee11de813e8f64452960000000000ffffffff0250c30000000000001600143c3ecb1bc27eea032014344633ac49b4aaaf064a80bb000000000000160014833b1dcf93df605263d21568f9cf63c855cd03d000000000",
+      "inputs": [
+        {
+          "txid": "965244f6e813e81de10e4c4e998dc3eb812998820818d86aaa0fbaf34858ae84",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "0014833b1dcf93df605263d21568f9cf63c855cd03d0",
+          "type": "p2wpkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-p2pkh-hd0-to-bech32-dest",
+      "fn": "signTransaction",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "destination": [
+        "bc1q8slvkx7z0m4qxgq5x3rr8tzfkj427pj2qs3eh4"
+      ],
+      "unsignedHex": "02000000010579041d2fcc344a8b9dc3c19ccc70039bcab5db8644e181cdd1c602ae4e8e7f0000000000ffffffff0250c30000000000001600143c3ecb1bc27eea032014344633ac49b4aaaf064a80bb0000000000001976a914833b1dcf93df605263d21568f9cf63c855cd03d088ac00000000",
+      "inputs": [
+        {
+          "txid": "7f8e4eae02c6d1cd81e14486dbb5ca9b0370cc9cc1c39d8b4a34cc2f1d047905",
+          "vout": 0,
+          "value": 100000,
+          "scriptPubKey": "76a914833b1dcf93df605263d21568f9cf63c855cd03d088ac",
+          "type": "p2pkh",
+          "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+        }
+      ],
+      "donation": false,
+      "signer": "hd"
+    },
+    {
+      "id": "freewallet-message-p2pkh-hd0",
+      "fn": "signMessage",
+      "network": "mainnet",
+      "source": "1CxtLcXwPveQstAZE39mAvMGMKPCRo23ta",
+      "message": "EOL harness message 1",
+      "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+    },
+    {
+      "id": "freewallet-message-p2wpkh-hd0",
+      "fn": "signMessage",
+      "network": "mainnet",
+      "source": "bc1qsva3mnunmas9yc7jz450nnmrep2u6q7sayq4tl",
+      "message": "EOL harness message 2",
+      "pubkey": "0383f7691ce70335ab60fadef457bd049de5d9002d8df3c44ee3ff9f800db9dc4b"
+    }
+  ],
+  "unsupported": [
+    {
+      "type": "p2tr (taproot)",
+      "evidence": "addNewWalletAddress(type='taproot') only sets a label ('Coming soon'); no taproot derivation or signing exists in the shipped js."
+    }
+  ]
+}
