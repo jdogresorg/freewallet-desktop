@@ -21,6 +21,10 @@ XCP = {
     PREFIXES: ['CNTRPRTY','DOGEPRTY'] // Prefixes used in Counterparty and Dogeparty transactions
 };
 
+function uint64ToDecimal(hex){
+    return BigInt('0x' + hex).toString(10);
+}
+
 // Decode any embedded XCP transaction data
 function decodeXCPTransaction(network=null, tx=null, callback=null){
     var o    = {},
@@ -116,14 +120,14 @@ function decodeXCPTransaction(network=null, tx=null, callback=null){
                 o.source      = source;
                 o.destination = dest;
                 o.asset       = getAssetName(msg.substring(0,16));
-                o.quantity    = parseInt(msg.substring(16,32), 16);
+                o.quantity    = uint64ToDecimal(msg.substring(16,32));
             }
             // Enhanced Send (includes memos)
             if(type==2){
                 o.type        = 'send';
                 o.source      = source;
                 o.asset       = getAssetName(msg.substring(0,16));
-                o.quantity    = parseInt(msg.substring(16,32), 16);
+                o.quantity    = uint64ToDecimal(msg.substring(16,32));
                 o.destination = hex2address(msg.substring(32,74));
                 o.memo        = hex2ascii(msg.substring(74));
             }
@@ -140,9 +144,9 @@ function decodeXCPTransaction(network=null, tx=null, callback=null){
                 o.type          = 'order';
                 o.source        = source;
                 o.give_asset    = getAssetName(msg.substring(0,16));
-                o.give_quantity = parseInt(msg.substring(16,32), 16);
+                o.give_quantity = uint64ToDecimal(msg.substring(16,32));
                 o.get_asset     = getAssetName(msg.substring(32,48));
-                o.get_quantity  = parseInt(msg.substring(48,64), 16);
+                o.get_quantity  = uint64ToDecimal(msg.substring(48,64));
                 o.expiration    = parseInt(msg.substring(64,68), 16);
             }
             // BTCPay
@@ -159,9 +163,9 @@ function decodeXCPTransaction(network=null, tx=null, callback=null){
                 o.type            = 'dispenser';
                 o.source          = source;
                 o.asset           = getAssetName(msg.substring(0,16));
-                o.give_quantity   = parseInt(msg.substring(16,32), 16);
-                o.escrow_quantity = parseInt(msg.substring(32,48), 16);
-                o.mainchainrate   = parseInt(msg.substring(48,64), 16);
+                o.give_quantity   = uint64ToDecimal(msg.substring(16,32));
+                o.escrow_quantity = uint64ToDecimal(msg.substring(32,48));
+                o.mainchainrate   = uint64ToDecimal(msg.substring(48,64));
                 o.status          = parseInt(msg.substring(64,66), 16);
                 var addr          = msg.substring(66);
                 o.address         = (addr.length) ? hex2address(addr) : source;
@@ -171,7 +175,7 @@ function decodeXCPTransaction(network=null, tx=null, callback=null){
                 o.type                 = 'issuance';
                 o.source               = source;
                 o.asset                = getAssetName(msg.substring(0,16));
-                o.quantity             = parseInt(msg.substring(16,32), 16);
+                o.quantity             = uint64ToDecimal(msg.substring(16,32));
                 o.divisible            = parseInt(msg.substring(32,34), 16);
                 o.transfer_destination = (dest!='') ? dest : null;
                 // OLD Format - Callback data removed in block 753500
@@ -190,7 +194,7 @@ function decodeXCPTransaction(network=null, tx=null, callback=null){
                 o.type                 = 'issuance';
                 o.source               = source;
                 o.asset                = getAssetName(msg.substring(0,16));
-                o.quantity             = parseInt(msg.substring(16,32), 16);
+                o.quantity             = uint64ToDecimal(msg.substring(16,32));
                 o.divisible            = parseInt(msg.substring(32,34), 16);
                 o.transfer_destination = (dest!='') ? dest : null;
                 // NEW Format - LOCK and RESET added in block 753500
@@ -222,7 +226,7 @@ function decodeXCPTransaction(network=null, tx=null, callback=null){
             if(type==50){
                 o.type              = 'dividend';
                 o.source            = source;
-                o.quantity_per_unit = parseInt(msg.substring(0,16), 16);
+                o.quantity_per_unit = uint64ToDecimal(msg.substring(0,16));
                 o.asset             = getAssetName(msg.substring(16,32));
                 o.dividend_asset    = getAssetName(msg.substring(32,48));
             }

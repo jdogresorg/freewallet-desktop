@@ -22,6 +22,14 @@ test('asset divisibility is cached under requested and canonical names', () => {
     assert.equal(cache.A123456789, false);
 });
 
+test('explorer data cannot mark BTC or XCP indivisible', () => {
+    const cache = { BTC: true, XCP: true };
+    assert.equal(dex.cacheAssetDivisibility(cache, 'BTC', { asset: 'BTC', divisible: false }), true);
+    assert.equal(cache.BTC, true);
+    assert.equal(dex.getMarketFormats('BITCRYSTALS/BTC', { ...cache, BITCRYSTALS: true }).total, '0,0.00000000');
+    assert.equal(dex.toProtocolQuantity('0.0001', cache.BTC), 10000);
+});
+
 test('market formats wait for both assets and preserve indivisible units', () => {
     assert.equal(dex.getMarketFormats('RAREPEPE/BTC', { BTC: true }), null);
     assert.deepEqual(dex.getMarketFormats('RAREPEPE/BTC', {

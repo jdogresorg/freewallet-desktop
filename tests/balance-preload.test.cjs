@@ -21,49 +21,14 @@ function loadFunction(name, sandbox) {
     return sandbox[name];
 }
 
-test('balance preload is sequential, unique, and limited to the active network', () => {
-    const calls = [];
-    const callbacks = [];
+test('wallet checks refresh only the active address, as 2.0.4 did', () => {
+    const refreshed = [];
     const sandbox = {
-        FW: {
-            WALLET_NETWORK: 1,
-            WALLET_ADDRESSES: [
-                { address: 'current', network: 1 },
-                { address: 'second', network: 1 },
-                { address: 'second', network: 1 },
-                { address: 'testnet', network: 2 }
-            ]
-        },
-        updateWalletBalances(address, force, callback) {
-            calls.push([address, force]);
-            callbacks.push(callback);
-        }
-    };
-    const preloadWalletBalances = loadFunction('preloadWalletBalances', sandbox);
-
-    preloadWalletBalances('current');
-    assert.deepEqual(calls, [['current', false]]);
-
-    callbacks.shift()();
-    assert.deepEqual(calls, [['current', false], ['second', false]]);
-
-    callbacks.shift()();
-    assert.equal(callbacks.length, 0);
-});
-
-test('wallet checks start one preload per network', () => {
-    let preloads = 0;
-    let refreshes = 0;
-    const sandbox = {
-        FW: {
-            WALLET_NETWORK: 1,
-            BALANCE_PRELOAD_STARTED: {}
-        },
+        FW: { WALLET_NETWORK: 1, WALLET_ADDRESSES: [{ address: 'current', network: 1 }, { address: 'second', network: 1 }] },
         updateNetworkInfo() {},
         checkBtcpayTransactions() {},
         getWalletAddress() { return 'current'; },
-        preloadWalletBalances() { preloads++; },
-        updateWalletBalances() { refreshes++; },
+        updateWalletBalances(address) { refreshed.push(address); },
         updateWalletHistory() {},
         updateDispensersLists() {},
         checkAutoLock() {}
@@ -73,12 +38,11 @@ test('wallet checks start one preload per network', () => {
     checkUpdateWallet(true);
     checkUpdateWallet(false);
 
-    assert.equal(preloads, 1);
-    assert.equal(refreshes, 1);
-    assert.equal(sandbox.FW.BALANCE_PRELOAD_STARTED[1], true);
+    assert.deepEqual(refreshed, ['current', 'current']);
+    assert.equal(source.includes('function preloadWalletBalances('), false);
 });
 
-test('a cached balance still advances the preload queue', () => {
+test('a cached balance returns without a new request', () => {
     let result;
     const cached = { address: 'cached', lastUpdated: Date.now(), data: [] };
     const sandbox = {

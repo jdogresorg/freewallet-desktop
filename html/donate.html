@@ -23,7 +23,7 @@ $(document).ready(function(){
         version = (is_nwjs()) ? 'Version ' + nw.App.manifest.version : 'Development Build';
 
     // Display current version number
-    $('#fw_version').html(version);
+    $('#fw_version').text(version);
 
     // Handle showing/hiding the debug button
     if(is_nwjs()){

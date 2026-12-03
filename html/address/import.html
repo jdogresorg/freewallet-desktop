@@ -42,7 +42,7 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             var keys = String(vals.privateKeys).split("\n"),
                 bad   = 0;

@@ -8,8 +8,8 @@ function updateMarketDepthChart( market, orderbook ){
     var types  = ['asks','bids'],
         orders = JSON.parse(JSON.stringify(orderbook)),
         assets = market.split('/'),
-        asset1 = assets[0],
-        asset2 = assets[1];
+        asset1 = escapeHtml(assets[0]),
+        asset2 = escapeHtml(assets[1]);
     // console.log('updateMarketDepthChart=',market, orderbook);
     // Store the orderbook price/volume data so we can easily reference in tooltips
     FW.MARKET_DEPTH = [];
@@ -120,5 +120,9 @@ function updateMarketDepthChart( market, orderbook ){
     },10);
 
 }
+
+// Draw now if the order book arrived before this partial loaded.
+if(FW.MARKET_NAME && FW.MARKET_DATA && FW.MARKET_DATA[FW.MARKET_NAME] && FW.MARKET_DATA[FW.MARKET_NAME].orderbook)
+    updateMarketDepthChart(FW.MARKET_NAME, FW.MARKET_DATA[FW.MARKET_NAME].orderbook);
 
 </script>

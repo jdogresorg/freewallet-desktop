@@ -155,19 +155,18 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             // Callback to run after broadcasting transaction
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-broadcast-message');
-                    dialogMessage('<i class="fa fa-lg fa-bullhorn"></i> Broadcast Successful', '<div class="text-center">Your broadcast has been sent to the network and should be included to a block shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></div>');
+                    dialogMessage('<i class="fa fa-lg fa-bullhorn"></i> Broadcast Successful', transactionSuccessMessage('Your broadcast has been sent to the network and should be included to a block shortly.', tx));
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-question-circle"></i> Confirm Broadcast?',
-                msg   = getConfirmationMessage('<center>Broadcast the message \'<b>' + vals.message + '</b>\'</center>', vals);
+                msg   = getConfirmationMessage('<center>Broadcast the message \'<b>' + escapeHtml(vals.message) + '</b>\'</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

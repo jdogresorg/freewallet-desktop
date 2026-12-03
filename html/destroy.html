@@ -115,20 +115,19 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             // Callback to run after broadcasting transaction
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-destroy');
-                    dialogMessage('<i class="fa fa-lg fa-trash"></i> Destroy Successful', '<center>Your destroy has been sent to the network and should be included to a block shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                    dialogMessage('<i class="fa fa-lg fa-trash"></i> Destroy Successful', transactionSuccessMessage('Your destroy has been sent to the network and should be included to a block shortly.', tx));
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-fire"></i> Confirm Destroy Supply?',
                 fmt   = (vals.amount.indexOf('.')!=-1) ? '0,0.00000000' : '0,0',
-                msg   = getConfirmationMessage('<center>Destroy <b>' + numeral(vals.amount).format(fmt) + '</b> ' + vals.name + '</center>', vals);
+                msg   = getConfirmationMessage('<center>Destroy <b>' + numeral(vals.amount).format(fmt) + '</b> ' + escapeHtml(vals.name) + '</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

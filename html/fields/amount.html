@@ -19,7 +19,12 @@
 // Function to calculate and set fiat value based on asset amount
 function updateSendValue(amt){
     if(! $('#amount-value').prop('disabled')){
-        var val = (FW.ASSET_INFO.estimated_value.btc *  numeral(amt).value()) * btc_info.price_usd;
+        var estimate = FW.ASSET_INFO && FW.ASSET_INFO.estimated_value && Number(FW.ASSET_INFO.estimated_value.btc);
+        if(!Number.isFinite(estimate) || estimate<=0){
+            $('#amount-value').val('');
+            return;
+        }
+        var val = (estimate * numeral(amt).value()) * btc_info.price_usd;
         if(!isFinite(val))
             val = 0;
         $('#amount-value').val(numeral(val).format('0,0.00'));
@@ -28,7 +33,10 @@ function updateSendValue(amt){
 
 // Function to calculate and display asset amount based on fiat value
 function updateSendAmount(val){
-    var amt = ((numeral(val).value() / btc_info.price_usd) / FW.ASSET_INFO.estimated_value.btc),
+    var estimate = FW.ASSET_INFO && FW.ASSET_INFO.estimated_value && Number(FW.ASSET_INFO.estimated_value.btc);
+    if(!Number.isFinite(estimate) || estimate<=0)
+        return;
+    var amt = ((numeral(val).value() / btc_info.price_usd) / estimate),
         fmt = (FW.ASSET_INFO.divisible) ? '0,0.00000000' : '0,0',
         val = $('#available').val();
     // If we have an available amount field, rely on that to determine proper format

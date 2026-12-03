@@ -60,7 +60,7 @@ FW.DISPENSERS       = {}; // Dispensers cache
 // Load the last known wallet balances and history
 FW.WALLET_BALANCES = JSON.parse(ls.getItem('walletBalances')) || [];
 FW.WALLET_HISTORY  = JSON.parse(ls.getItem('walletHistory'))  || [];
-FW.BALANCE_PRELOAD_STARTED = {};
+FW.BTC_BALANCE_SCHEDULER = { queue: [], active: false, lastRequest: 0 };
 
 // Define default server info
 FW.WALLET_SERVER_INFO_DEFAULT = {
@@ -112,6 +112,7 @@ FW.BTCPAY_INFLIGHT = {}; // Active automatic payments, keyed by network and orde
 // Define cache for asset information
 // We cache the data in order to reduce duplicate API calls as much as possible
 FW.ASSET_INFO  = {};
+FW.ASSET_INFO_REQUESTS = {};
 FW.TRANSACTION_SIZE_GUARD = FreewalletTransactionHelpers.createLatestRequestGuard();
 // Example of cached asset data
 // FW.ASSET_INFO['BTC'] = {
@@ -368,7 +369,7 @@ function resetWallet(){
     FW.WALLET_ADDRESSES = []
     FW.WALLET_BALANCES  = [];
     FW.WALLET_HISTORY   = [];
-    FW.BALANCE_PRELOAD_STARTED = {};
+    FW.BTC_BALANCE_SCHEDULER = { queue: [], active: false, lastRequest: 0 };
     FW.WALLET_KEYS      = {};
     FW.WALLET_FORMAT    = 0;
     FW.WALLET_ENCRYPTED = 0;
@@ -579,7 +580,7 @@ function getWalletAddress( index ){
             d = k.derive("m/0'/0/" + index),
             a = bc.Address(d.publicKey, NETWORK).toString();
         } else {
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         }
         return a;
     } else {
@@ -686,7 +687,9 @@ function setWalletNetwork(network, load=false){
     FW.EXCHANGE_MARKETS = {};
     FW.DISPENSERS       = {};
     FW.ASSET_INFO       = {};
+    FW.ASSET_INFO_REQUESTS = {};
     FW.REPUTATION_INFO  = {};
+    FW.BTC_BALANCE_SCHEDULER = { queue: [], active: false, lastRequest: 0 };
     // Update the explorer API url
     setExplorerAPI(network);
     // Set current address to first address in wallet
@@ -868,26 +871,63 @@ function getAssetPrice(id, full){
 // Handle retrieving asset information from explorer and handing the data to a callback function
 // We cache the information between blocks to reduce the number of duplicate API calls
 function getAssetInfo(asset, callback, force, errorCallback){
+    if(!FW.ASSET_INFO_REQUESTS)
+        FW.ASSET_INFO_REQUESTS = {};
     var net    = (FW.WALLET_NETWORK==2)  ? 'testnet' : 'mainnet',
         block  = (FW.NETWORK_INFO.network_info) ? FW.NETWORK_INFO.network_info[net].block_height : 1,
         data   = FW.ASSET_INFO[asset] || false,
         last   = (data) ? data.block : 0,
-        update = (block > last || data.init ||force) ? true : false;
-    // Initialize the asset data cache
-    if(!FW.ASSET_INFO[asset])
-        FW.ASSET_INFO[asset] = {}
-    if(update){
-        var request = $.getJSON(FW.EXPLORER_API + '/api/asset/' + asset, function( o ){
-            o.block = block;
-            o.collapsed = data.collapsed;
-            FW.ASSET_INFO[asset] = o;
-            if(typeof callback === 'function')
-                callback(o);
+        update = (!data || !data.block || block > last || data.init || force) ? true : false,
+        pending = FW.ASSET_INFO_REQUESTS[asset];
+    if(!update){
+        if(typeof callback === 'function')
+            callback(data);
+        return;
+    }
+    if(pending){
+        pending.success.push(callback);
+        pending.failure.push(errorCallback);
+        return pending.request;
+    }
+    if(data && data.init && !data.block)
+        delete FW.ASSET_INFO[asset];
+
+    pending = {
+        success: [callback],
+        failure: [errorCallback],
+        request: null
+    };
+    FW.ASSET_INFO_REQUESTS[asset] = pending;
+    var finishFailure = function(error){
+        if(FW.ASSET_INFO_REQUESTS[asset] !== pending)
+            return;
+        delete FW.ASSET_INFO_REQUESTS[asset];
+        delete FW.ASSET_INFO[asset];
+        pending.failure.forEach(function(failure){
+            if(typeof failure === 'function')
+                failure(error);
         });
-        if(typeof errorCallback === 'function')
-            request.fail(errorCallback);
-    } else {
-        callback(data);
+    };
+    try {
+        pending.request = $.getJSON(FW.EXPLORER_API + '/api/asset/' + asset, function(o){
+            if(!o || o.error){
+                finishFailure(o);
+                return;
+            }
+            o.block = block;
+            if(data && typeof data.collapsed !== 'undefined')
+                o.collapsed = data.collapsed;
+            FW.ASSET_INFO[asset] = o;
+            delete FW.ASSET_INFO_REQUESTS[asset];
+            pending.success.forEach(function(success){
+                if(typeof success === 'function')
+                    success(o);
+            });
+        });
+        pending.request.fail(finishFailure);
+        return pending.request;
+    } catch(error) {
+        finishFailure(error);
     }
 }
 
@@ -921,12 +961,8 @@ function checkUpdateWallet(forceNetworkInfo){
     checkBtcpayTransactions();
     var addr = getWalletAddress();
     if(addr){
-        if(!FW.BALANCE_PRELOAD_STARTED[FW.WALLET_NETWORK]){
-            FW.BALANCE_PRELOAD_STARTED[FW.WALLET_NETWORK] = true;
-            preloadWalletBalances(addr);
-        } else {
-            updateWalletBalances(addr);
-        }
+        // Refresh only the active address (another address refreshes when the user switches to it and its balances are stale)
+        updateWalletBalances(addr);
         updateWalletHistory(addr);
         if(typeof updateDispensersLists === 'function')
             updateDispensersLists();
@@ -1068,7 +1104,9 @@ function cleanupBtcpay(){
         var arr = [],
             len = (FW.BTCPAY_QUEUE[network]) ? FW.BTCPAY_QUEUE[network].length : 0;
         $.each(FW.BTCPAY_QUEUE[network], function(idx, o){
-            if(FW.NETWORK_INFO.network_info[network].block_height < o.expire_index)
+            var networkInfo = FW.NETWORK_INFO.network_info && FW.NETWORK_INFO.network_info[network],
+                blockHeight = networkInfo && Number(networkInfo.block_height);
+            if(!Number.isFinite(blockHeight) || blockHeight < o.expire_index)
                 arr.push(o);
         });
         FW.BTCPAY_QUEUE[network] = arr;
@@ -1169,9 +1207,10 @@ function autoBtcpay(network, o){
         b       = ss.getItem('btcpayWallet'),
         c       = false, // Flag to indicate if we should delete wallet after tx
         id      = o.tx0_hash + '_' + o.tx1_hash,
-        fee     = FW.NETWORK_INFO.fee_info.optimal, // Use high priority fee for order matches
+        feeInfo = FW.NETWORK_INFO && FW.NETWORK_INFO.fee_info,
+        fee     = feeInfo && Number(feeInfo.optimal), // Use high priority fee for order matches
         size    = 350,                              // 1 input is about 300 bytes... (TODO - Get actual tx size via pre-flight check)
-        fee_sat = getSatoshis(((fee / 1000) * size) * 0.00000001);
+        fee_sat = Number.isFinite(fee) ? getSatoshis(((fee / 1000) * size) * 0.00000001) : FW.MINIMUM_TX_FEE;
     if(!(a||b) || !FreeWalletDex.claimBtcpay(FW.BTCPAY_INFLIGHT, network, o))
         return;
     // Check status of the wallet and hot-swap wallet into place if needed
@@ -1185,8 +1224,7 @@ function autoBtcpay(network, o){
             return;
         // Only proceed if we have a valid tx hash for the broadcast tx... otherwise leave in queue so we can try again
         if(tx){
-            dialogMessage('<i class="fa fa-lg fa-check"></i> BTCPay Successful', '<center>Your BTC payment has been broadcast to the network and your order should complete shortly.' +
-                          '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+            dialogMessage('<i class="fa fa-lg fa-check"></i> BTCPay Successful', transactionSuccessMessage('Your BTC payment has been broadcast to the network and your order should complete shortly.', tx));
             // Remove the order match from the queue and check the queue again after a brief delay
             removeFromBtcpayQueue(o.tx0_hash, o.tx1_hash);
             setTimeout(function(){ processBtcpayQueue(); },1000);
@@ -1227,35 +1265,60 @@ function updateBalances(address, page, full, callback, balanceInfo){
 
 // Handle updating BTC balance from external source with multiple failovers
 function updateBTCBalance(address, callback){
-    // Main API - Blockcypher
-    getBTCBalance(address, 'blockcypher', function(bal){
+    // Pace periodic balance reads through Blockstream Esplora.
+    requestBTCBalance(address, function(bal){
         if(typeof bal === 'number'){
             callback(bal)
         } else {
-            // Failover #1 - Blockstream
-            getBTCBalance(address, 'blockstream', function(bal){
+            // Failover #1 - Chain.so
+            getBTCBalance(address, 'chain.so', function(bal){
                 if(typeof bal === 'number'){
                     callback(bal)
                 } else {
-                    // Failover #2 - Chain.so
-                    getBTCBalance(address, 'chain.so', function(bal){
+                    // Failover #2 - Indexd
+                    getBTCBalance(address, 'indexd', function(bal){
                         if(typeof bal === 'number'){
                             callback(bal)
                         } else {
-                            // Failover #3 - Indexd
-                            getBTCBalance(address, 'indexd', function(bal){
-                                if(typeof bal === 'number'){
-                                    callback(bal)
-                                } else {
-                                    callback(0);
-                                }
-                            });
+                            callback(false);
                         }
                     });
                 }
             });
         }
     });
+}
+
+// Keep every BTC balance lookup under three requests per second and retry HTTP 429 with capped backoff.
+function requestBTCBalance(address, callback){
+    var scheduler = FW.BTC_BALANCE_SCHEDULER;
+    if(!scheduler)
+        scheduler = FW.BTC_BALANCE_SCHEDULER = { queue: [], active: false, lastRequest: 0 };
+    scheduler.queue.push({ address: address, callback: callback, retries: 0, notBefore: 0 });
+
+    var runNext = function(){
+        if(scheduler.active || !scheduler.queue.length)
+            return;
+        var job = scheduler.queue.shift(),
+            now = Date.now(),
+            wait = Math.max(0, 400 - (now - scheduler.lastRequest), job.notBefore - now);
+        scheduler.active = true;
+        setTimeout(function(){
+            scheduler.lastRequest = Date.now();
+            getBTCBalance(job.address, 'blockstream', function(balance, status){
+                scheduler.active = false;
+                if(status==429 && job.retries < 3){
+                    job.retries++;
+                    job.notBefore = Date.now() + (1000 * Math.pow(2, job.retries - 1));
+                    scheduler.queue.unshift(job);
+                } else if(typeof job.callback === 'function') {
+                    job.callback(balance);
+                }
+                runNext();
+            });
+        }, wait);
+    };
+    runNext();
 }
 
 // Convert an Esplora address response into its total balance in satoshis
@@ -1276,65 +1339,57 @@ function getEsploraBalance(o){
 // Handle getting BTC balance (in satoshis) from various sources
 function getBTCBalance(address, source, callback){
     var addr = (address) ? address : FW.WALLET_ADDRESS,
-        bal  = false; // BTC Balance or false for failure
+        bal  = false, // BTC Balance or false for failure
+        status = 0;
     // BlockCypher
     if(source=='blockcypher'){
         if(FW.WALLET_NETWORK==2){
             callback(bal);
             return;
         }
-        $.getJSON('https://api.blockcypher.com/v1/btc/main/addrs/' + addr + '/balance', function( o ){
+        var request = $.getJSON('https://api.blockcypher.com/v1/btc/main/addrs/' + addr + '/balance', function( o ){
             if(typeof o.balance === 'number')
                 bal = o.balance + o.unconfirmed_balance;
-        }).always(function(){
-            callback(bal);
+        });
+        request.fail(function(xhr){ status = xhr && xhr.status || 0; });
+        request.always(function(){
+            callback(bal, status);
         });
     // Blockstream
     } else if(source=='blockstream'){
         var url = (FW.WALLET_NETWORK==2) ? 'https://blockstream.info/testnet4/api' : 'https://blockstream.info/api';
-        $.getJSON(url + '/address/' + addr, function( o ){
+        var request = $.getJSON(url + '/address/' + addr, function( o ){
             bal = getEsploraBalance(o);
-        }).always(function(){
-            callback(bal);
+        });
+        request.fail(function(xhr){ status = xhr && xhr.status || 0; });
+        request.always(function(){
+            callback(bal, status);
         });
     // SoChain (formerly Chain.so)
     } else if(source=='chain.so'){
         var net = (FW.WALLET_NETWORK==2) ? 'BTCTEST' : 'BTC';
-        $.getJSON('https://sochain.com/api/v3/balance/' + net + '/' + addr, function( o ){
+        var request = $.getJSON('https://sochain.com/api/v3/balance/' + net + '/' + addr, function( o ){
             if(o.status=='success')
                 bal = (parseFloat(o.data.confirmed) + parseFloat(o.data.unconfirmed)) * 100000000;
-        }).always(function(){
-            callback(bal);
+        });
+        request.fail(function(xhr){ status = xhr && xhr.status || 0; });
+        request.always(function(){
+            callback(bal, status);
         });
     // CoinDaddy indexd
     } else if(source=='indexd'){
         var port = (FW.WALLET_NETWORK==2) ? 18432 : 8432;
-        $.get('http://public.coindaddy.io:' + port + '/a/' + addr + '/balance', function( balance ){
+        var request = $.get('http://public.coindaddy.io:' + port + '/a/' + addr + '/balance', function( balance ){
             if(typeof balance === 'number')
                 bal = balance;
-        }).always(function(){
-            callback(bal);
+        });
+        request.fail(function(xhr){ status = xhr && xhr.status || 0; });
+        request.always(function(){
+            callback(bal, status);
         });
     } else {
-        callback(bal);
+        callback(bal, status);
     }
-}
-
-// Preload balances for every wallet address on the active network, one at a time
-function preloadWalletBalances(firstAddress){
-    var addresses = [];
-    if(firstAddress)
-        addresses.push(firstAddress);
-    FW.WALLET_ADDRESSES.forEach(function(item){
-        if(item.network==FW.WALLET_NETWORK && addresses.indexOf(item.address)==-1)
-            addresses.push(item.address);
-    });
-    var next = function(){
-        var address = addresses.shift();
-        if(address)
-            updateWalletBalances(address, false, next);
-    };
-    next();
 }
 
 // Update address balances
@@ -1367,9 +1422,9 @@ function updateWalletBalances( address, force, callback ){
                     if(a.asset.length>3 && b.asset.length==3)
                         return 1;
                     if(a.asset.length==3 && b.asset.length==3){
-                        if(a < b)
+                        if(a.asset < b.asset)
                             return -1;
-                        if(a > b)
+                        if(a.asset > b.asset)
                             return 1;
                     } else {
                         var strA = (a.asset_longname && a.asset_longname!='') ? a.asset_longname : a.asset,
@@ -1405,13 +1460,23 @@ function updateWalletBalances( address, force, callback ){
         }, balanceInfo);
         // Update BTC Balance
         updateBTCBalance(addr, function(sat){
+            if(typeof sat !== 'number'){
+                var knownBTC = (info.data || []).find(function(item){ return item.asset=='BTC'; });
+                if(knownBTC)
+                    balanceInfo.data.push(knownBTC);
+                btc = true;
+                doneCb();
+                return;
+            }
             var qty = numeral(sat * 0.00000001).format('0,0.00000000');
+            var btcPrice = (btc_info && Number.isFinite(Number(btc_info.price_usd))) ? Number(btc_info.price_usd) : 0,
+                xcpPrice = (xcp_info && Number.isFinite(Number(xcp_info.price_btc)) && Number(xcp_info.price_btc)>0) ? Number(xcp_info.price_btc) : 0;
             balanceInfo.data.push({
                 asset: "BTC",
                 estimated_value: {
                     btc: numeral(qty).format('0,0.00000000'),
-                    usd: numeral(parseFloat(btc_info.price_usd) * qty).format('0.00'),
-                    xcp: numeral(qty / parseFloat(xcp_info.price_btc)).format('0.00000000'),
+                    usd: btcPrice ? numeral(btcPrice * numeral(qty).value()).format('0.00') : '',
+                    xcp: numeral(xcpPrice ? numeral(qty).value() / xcpPrice : 0).format('0.00000000'),
                 },
                 quantity: qty
             });
@@ -1716,13 +1781,28 @@ function updateNetworkInfo( force ){
     var last = ls.getItem('networkInfoLastUpdated') || 0;
     if(shouldRefreshNetworkInfo(last, Date.now()) || force ){
         // BTC/USD Price
-        $.getJSON( FW.EXPLORER_API + '/api/network', function( data ){
+        var request = $.getJSON( FW.EXPLORER_API + '/api/network', function( data ){
             if(data){
                 FW.NETWORK_INFO = data;
                 ls.setItem('networkInfo',JSON.stringify(data));
                 ls.setItem('networkInfoLastUpdated', Date.now());
+                updateNetworkInfo.retryDelay = 1000;
+                if(updateNetworkInfo.retryTimer){
+                    clearTimeout(updateNetworkInfo.retryTimer);
+                    updateNetworkInfo.retryTimer = null;
+                }
                 updateWalletOptions();
             }
+        });
+        request.fail(function(){
+            if(updateNetworkInfo.retryTimer)
+                return;
+            var delay = updateNetworkInfo.retryDelay || 1000;
+            updateNetworkInfo.retryDelay = Math.min(delay * 2, 60000);
+            updateNetworkInfo.retryTimer = setTimeout(function(){
+                updateNetworkInfo.retryTimer = null;
+                updateNetworkInfo(true);
+            }, delay);
         });
     }
 }
@@ -1730,7 +1810,7 @@ function updateNetworkInfo( force ){
 // Display error message and run callback (if any)
 function cbError(o, msg, callback){
     var error = getCpErrorMessage(o, msg);
-    dialogMessage(null, error, true, true, function(){
+    dialogMessage(null, textMessage(error), true, true, function(){
         // Clear out transaction status after user clicks OK
         updateTransactionStatus('clear');
     });
@@ -1951,17 +2031,19 @@ function getBalanceHtml(data){
     var html_collapse = (isParent && !isSearch) ? '<td align="right"><a href="#" class="balances-list-collapsible" >' + isCollapsed + '</a></td>' : '';
     // Don't display the item if this is a subasset and the parent asset is collapsed (unless we are doing a search)
     var html_style    = (parent && parentInfo && parentInfo.collapsed == false && !isSearch) ? 'display: none;' : '';
-    var html =  '<li class="balances-list-item ' + data.cls + '" data-asset="' + data.asset + '" data-type="' + data.type + '" data-parent="' + parent + '" style="' + html_style + '">' +
+    var iconUrl = safeExplorerUrl('icon/' + encodeURIComponent(String(data.icon)) + '.png'),
+        fallbackIconUrl = safeExplorerUrl('icon/XCP.png'),
+        html =  '<li class="balances-list-item ' + escapeHtmlAttribute(data.cls) + '" data-asset="' + escapeHtmlAttribute(data.asset) + '" data-type="' + escapeHtmlAttribute(data.type) + '" data-parent="' + escapeHtmlAttribute(parent || '') + '" style="' + html_style + '">' +
                 '    <div class="balances-list-icon' + ((parentInfo && data.isSearch != true) ? ' indented' : '') + '">' +
-                '        <img class="lazy-load" data-src="' + FW.EXPLORER_API + '/icon/' + data.icon + '.png" src="' + FW.EXPLORER_API + '/icon/XCP.png">' +
+                '        <img class="lazy-load" data-src="' + escapeHtmlAttribute(iconUrl) + '" src="' + escapeHtmlAttribute(fallbackIconUrl) + '">' +
                 '    </div>' +
                 '    <div class="balances-list-info">' +
                 '        <table width="100%">' +
                 '        <tr>' +
-                '            <td class="balances-list-asset" colspan="' + (isParent ? 1 : 2) + '">' + data.asset + '</td>' + html_collapse + 
+                '            <td class="balances-list-asset" colspan="' + (isParent ? 1 : 2) + '">' + escapeHtml(data.asset) + '</td>' + html_collapse +
                 '        <tr>' +
-                '            <td class="balances-list-amount">' + data.quantity + '</td>' +
-                '            <td class="balances-list-price">' + value + '</td>' +
+                '            <td class="balances-list-amount">' + escapeHtml(data.quantity) + '</td>' +
+                '            <td class="balances-list-price">' + escapeHtml(value) + '</td>' +
                 '        </tr>' +
                 '        </table>' +
                 '    </div>' +
@@ -2044,11 +2126,11 @@ function getHistoryHtml(data){
     } else if(type=='cancel'){
         src = 'images/icons/cancel.png';
     } else if((type=='send'||type=='order'||type=='issuance'||type=='destruction') && data.asset!='BTC'){
-        src = FW.EXPLORER_API + '/icon/'  + String(data.icon).toUpperCase() + '.png';
+        src = safeExplorerUrl('icon/' + encodeURIComponent(String(data.icon).toUpperCase()) + '.png');
     } else if(type=='sweep'){
         src = 'images/icons/sweep.png';
     }
-    var icon = '<img src="' + src + '"/>';
+    var icon = '<img src="' + escapeHtmlAttribute(src) + '"/>';
     // Determine the correct description string to show
     var str  = '',
         amt  = String(data.quantity).replace('-','');
@@ -2084,15 +2166,18 @@ function getHistoryHtml(data){
         cls += ' history-list-sent';
     // Determine correct asset name to display (if any)
     var asset = (data.asset) ? data.asset : '';
-    var html =  '<li class="history-list-item ' + cls + '" txhash="' + data.tx + '" txtype="' + type + '" + asset="' + asset + '">' +
+    var timestamp = Number(data.timestamp);
+    if(!Number.isFinite(timestamp))
+        timestamp = 0;
+    var html =  '<li class="history-list-item ' + escapeHtmlAttribute(cls) + '" txhash="' + escapeHtmlAttribute(data.tx) + '" txtype="' + escapeHtmlAttribute(type) + '" asset="' + escapeHtmlAttribute(asset) + '">' +
                 '    <div class="history-list-icon">' + icon + '</div>' +
                 '    <div class="history-list-info">' +
                 '        <table width="100%">' +
                 '        <tr>' +
                 '           <td>' +
-                '                <div class="history-list-amount">' + amount + '</div>' +
-                '                <div class="history-list-asset">' + asset + '</div>' +
-                '                <div class="history-list-timestamp"><span data-livestamp='  + data.timestamp + ' class="nowrap"></span></div>' +
+                '                <div class="history-list-amount">' + escapeHtml(amount) + '</div>' +
+                '                <div class="history-list-asset">' + escapeHtml(asset) + '</div>' +
+                '                <div class="history-list-timestamp"><span data-livestamp="' + timestamp + '" class="nowrap"></span></div>' +
                 '           </td>' +
                 '        </tr>' +
                 '        </table>' +
@@ -2177,8 +2262,8 @@ function loadAssetInfo(asset){
         resetAssetInfo();
         // Name & Icon
         $('#asset-name').text(asset);
-        $('#asset-icon').attr('src', FW.EXPLORER_API + '/icon/' + icon + '.png');
-        $('#asset-info-more').attr('href', FW.EXPLORER_API + '/asset/' + asset);
+        $('#asset-icon').attr('src', safeExplorerUrl('icon/' + encodeURIComponent(String(icon)) + '.png'));
+        $('#asset-info-more').attr('href', safeExplorerUrl('asset/' + encodeURIComponent(String(asset))));
         // Estimated Value
         var val = balance.estimated_value;
         $('#asset-value-btc').text(numeral(val.btc).format('0,0.00000000'));
@@ -2188,6 +2273,10 @@ function loadAssetInfo(asset){
             fmt = (balance.quantity.indexOf('.')==-1) ? '0,0' : '0,0.00000000';
         $('#asset-current-balance').text(numeral(bal).format(fmt));
         // Callback function to process asset information
+        // Show a blank instead of throwing when a price is missing (numeral throws on NaN, e.g. BTC info while network info is rate limited)
+        var formatAssetNumber = function(value, format){
+            return (value != null && !isFinite(Number(value))) ? '' : numeral(value).format(format);
+        };
         var cb = function(o){
             // console.log('o=',o);
             if(!o.error){
@@ -2198,17 +2287,17 @@ function loadAssetInfo(asset){
                     fmt     = (String(o.supply).indexOf('.')==-1) ? '0,0' : '0,0.00000000',
                     lock    = $('#asset-locked-status'),
                     mcap    = o.market_info.btc.price * o.supply;
-                $('#asset-total-supply').text(numeral(o.supply).format(fmt));
-                $('#market-xcp-price-xcp').text(numeral(o.market_info.xcp.price).format(fmtA));
-                $('#market-xcp-price-usd').text(numeral(o.market_info.xcp.price * xcp_usd).format(fmtA));
-                $('#market-xcp-floor-xcp').text(numeral(o.market_info.xcp.floor).format(fmtA));
-                $('#market-xcp-floor-usd').text(numeral(o.market_info.xcp.floor * xcp_usd).format(fmtA));
-                $('#market-btc-price-btc').text(numeral(o.market_info.btc.price).format(fmtA));
-                $('#market-btc-price-usd').text(numeral(o.market_info.btc.price * btc_usd).format(fmtA));
-                $('#market-btc-floor-btc').text(numeral(o.market_info.btc.floor).format(fmtA));
-                $('#market-btc-floor-usd').text(numeral(o.market_info.btc.floor * btc_usd).format(fmtA));
-                $('#market-marketcap-btc').text(numeral(mcap).format(fmtA));
-                $('#market-marketcap-usd').text(numeral(mcap * btc_usd).format(fmtB));
+                $('#asset-total-supply').text(formatAssetNumber(o.supply, fmt));
+                $('#market-xcp-price-xcp').text(formatAssetNumber(o.market_info.xcp.price, fmtA));
+                $('#market-xcp-price-usd').text(formatAssetNumber(o.market_info.xcp.price * xcp_usd, fmtA));
+                $('#market-xcp-floor-xcp').text(formatAssetNumber(o.market_info.xcp.floor, fmtA));
+                $('#market-xcp-floor-usd').text(formatAssetNumber(o.market_info.xcp.floor * xcp_usd, fmtA));
+                $('#market-btc-price-btc').text(formatAssetNumber(o.market_info.btc.price, fmtA));
+                $('#market-btc-price-usd').text(formatAssetNumber(o.market_info.btc.price * btc_usd, fmtA));
+                $('#market-btc-floor-btc').text(formatAssetNumber(o.market_info.btc.floor, fmtA));
+                $('#market-btc-floor-usd').text(formatAssetNumber(o.market_info.btc.floor * btc_usd, fmtA));
+                $('#market-marketcap-btc').text(formatAssetNumber(mcap, fmtA));
+                $('#market-marketcap-usd').text(formatAssetNumber(mcap * btc_usd, fmtB));
                 // Force locked on certain items
                 if(['BTC','XCP'].indexOf(asset)!=-1)
                     o.locked = true;
@@ -2353,26 +2442,30 @@ function loadExtendedInfo(data){
 
 // Hande displaying green banner for any projects associated with this asset
 function showProjectInfo(info){
-    var html = '';
+    var container = $('#officialCard').empty();
     info.projects.forEach(function(project){
-        html += '<div class="alert alert-success bold text-center" style="margin: 15px 15px 15px 15px;">';
+        var banner = $('<div>')
+            .addClass('alert alert-success bold text-center')
+            .css('margin', '15px');
         if(project.name=='Assetic'){
-            html += 'This is officially an <a href="' + project.site + '" target="_blank">ASS</a>'
+            banner.append(document.createTextNode('This is officially an '));
+            banner.append(createExternalLink(project.site, 'ASS'));
         } else {
-            html += '    This is an official card in the ';
-            if(project.site){
-                html += '<a href="' + project.site + '" target="_blank">' + project.name + '</a> project';
+            banner.append(document.createTextNode('This is an official card in the '));
+            if(project.site && safeHttpUrl(project.site)){
+                banner.append(createExternalLink(project.site, project.name));
+                banner.append(document.createTextNode(' project'));
             } else {
-                html += project.name;
+                banner.append(document.createTextNode(String(project.name)));
             }
         }
-        html += '</div>';
+        container.append(banner);
         // Store the NFT data for use 
         if(!FW.NFT_DATA && project.image)
             FW.NFT_DATA = project.image;
     });
     $('#additionalInfoNotAvailable').hide();
-    $('#officialCard').html(html).show();
+    container.show();
 }
 
 // Handle building out the HTML for the address list
@@ -2382,16 +2475,17 @@ function updateAddressList(){
         addr   = FW.WALLET_ADDRESS,
         list   = $(".address-list ul"),
         search = $('.address-list-search'),
-        type   = FW.WALLET_ADDRESS_TYPE;
-        filter = search.val();
+        type   = FW.WALLET_ADDRESS_TYPE,
+        filter = search.val() || '';
     FW.WALLET_ADDRESSES.forEach(function(item){
         if(item.network==FW.WALLET_NETWORK){
             var filterMatch = (filter=='') ? true : false,
                 typeMatch   = (type==0) ? true : false,
-                re          = new RegExp(filter,'i');
+                re          = new RegExp(filter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),'i');
             if(filter && (re.test(item.label) || re.test(item.address)))
                 filterMatch = true;
-            if(type!=0 && item.type==type)
+            // Type 5 is the Segwit filter value, so a Ledger address (also type 5) matches only Hardware
+            if(type!=0 && type!=5 && item.type==type)
                 typeMatch = true;
             // Match all hardware wallets (Trezor, Ledger, Keepkey)
             if(type==4 && (item.type==4||item.type==5||item.type==6))
@@ -2412,15 +2506,18 @@ function updateAddressList(){
                     id      = item.address;
                 // Highlight the filter/search
                 if(filter){
-                    label   = label.replace(filter,'<span class="highlight-search-term">' + filter + '</span>');
-                    address = address.replace(filter,'<span class="highlight-search-term">' + filter + '</span>');
+                    label   = highlightEscapedText(label, filter);
+                    address = highlightEscapedText(address, filter);
+                } else {
+                    label = escapeHtml(label);
+                    address = escapeHtml(address);
                 }
                 var btc = getAddressBalance(address, 'BTC'),
                     xcp = getAddressBalance(address, 'XCP'),
                     btc_amt = (btc) ? btc.quantity : 0,
                     xcp_amt = (xcp) ? xcp.quantity : 0,
                     fmt = '0,0.00000000';
-                html += '<li class="' + cls + ' address-list-item" data-address="' + id + '">';
+                html += '<li class="' + escapeHtmlAttribute(cls) + ' address-list-item" data-address="' + escapeHtmlAttribute(id) + '">';
                 html += '    <div class="address-list-info">';
                 html += '        <div class="address-list-label">' + label + '</div>';
                 html += '        <div class="address-list-address">' + address + '</div>';
@@ -2455,6 +2552,9 @@ function loadTransactionInfo(data){
     //     tx: 'b11c049d86bc8386e42aa82b4f998062f65abb126c08155a3a443f141eabdf08',
     //     asset: ''
     // };
+    var allowedTypes = ['bet', 'broadcast', 'btcpay', 'burn', 'cancel', 'destruction', 'dividend', 'issuance', 'order', 'send', 'sweep'];
+    if(allowedTypes.indexOf(data.type)==-1)
+        return;
     FW.CURRENT_TRANSACTION = data;
     $('.history-content').load('html/history/' + data.type + '.html');
 } 
@@ -2670,12 +2770,12 @@ function cpMultiSend(network, source, destination, memo, memo_is_hex, asset, qua
 // Sometimes the first mpma tx has not propagated to mempool before second mpma tx is generated, resulting in API error when tx is not found
 // Now we retry the second mpma tx after a brief delay, to let the first tx propagate a bit
 function cpMultiSecondSend(network, source, destination, memo, memo_is_hex, asset, quantity, fee, txid, count, callback){
-    var cb  = (typeof callback === 'function') ? callback : false;
+    var cb  = (typeof callback === 'function') ? callback : false,
         cnt = (count) ? count : 1,
         max = 10,   // Max number of retries
         ms  = 3000; // Sleep time in milliseconds
     // Try to generate the transaction until max tries
-    if(count <= max){
+    if(cnt <= max){
         updateTransactionStatus('pending', 'Generating second counterparty transaction...');
         // Create unsigned send transaction
         createMultiSend(network, source, destination, memo, memo_is_hex, asset, quantity, fee, txid, function(o){
@@ -2702,10 +2802,11 @@ function cpMultiSecondSend(network, source, destination, memo, memo_is_hex, asse
                         cbError(o, 'Error while trying to sign second transaction', cb);
                     }
                 });
-            } else if(o.error){
-                var error = o.error.data.message;
+            } else {
+                var error = (o && o.error && o.error.data && o.error.data.message) ? String(o.error.data.message) :
+                            (o && o.error && o.error.message) ? String(o.error.message) : '';
                 // Retry if error is missing tx from mempool (wait a bit for it to propagate)
-                if(error.indexOf('No such mempool or blockchain transaction')){
+                if(error.indexOf('No such mempool or blockchain transaction') !== -1){
                     cnt++;
                     updateTransactionStatus('pending', 'Preparing to generate second transaction...');
                     // Retry in 2 seconds
@@ -2721,7 +2822,7 @@ function cpMultiSecondSend(network, source, destination, memo, memo_is_hex, asse
     } else {
         // Maxed out on tries... Throw error to user
         updateTransactionStatus('error', 'Error generating second transaction!');
-        cbError(o, 'Error while trying to generate second transaction', cb);
+        cbError(null, 'Error while trying to generate second transaction', cb);
     }
 }
 
@@ -2957,7 +3058,7 @@ function cpOrder(network, source, get_asset, give_asset, get_quantity, give_quan
     var cb  = (typeof callback === 'function') ? callback : false;
     updateTransactionStatus('pending', 'Generating counterparty transaction...');
     // Create unsigned send transaction
-    createOrder(network, source, get_asset, give_asset, getSatoshis(get_quantity), getSatoshis(give_quantity), expiration, fee, function(o){
+    createOrder(network, source, get_asset, give_asset, get_quantity, give_quantity, expiration, fee, function(o){
         var tx = getRawTransaction(o);
         if(tx){
             updateTransactionStatus('pending', 'Signing counterparty transaction...');
@@ -3184,6 +3285,16 @@ function setAdvancedCreateParams(data){
             o.regular_dust_size = parseInt(FW.DUST_SIZE_REGULAR);
         if(FW.DUST_SIZE_MULTISIG)
             o.multisig_dust_size = parseInt(FW.DUST_SIZE_MULTISIG);
+        var sourceMatch = (data.endpoint) ? String(data.endpoint).match(/\/addresses\/([^\/?]+)\/compose\//) : null;
+        if(sourceMatch && !o.multisig_pubkey){
+            try {
+                var source = decodeURIComponent(sourceMatch[1]),
+                    network = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',
+                    publicKey = getPublicKey(network, source);
+                if(publicKey)
+                    o.multisig_pubkey = publicKey;
+            } catch(e){}
+        }
         data.params = o;
     }
     return data;
@@ -3233,7 +3344,7 @@ function cpRequest(network, data, callback){
                     // Show error message from the API and indicate it is coming directly from the API
                     // Note: counterparty-core throws some nonsense errors at time, so want to clarify EXACTLY where the errors are coming from (CP API not FreeWallet)
                     if(showError)
-                        dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Counterparty API Error(s)', errors);
+                        dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Counterparty API Error(s)', textMessage(errors));
                     updateTransactionStatus('clear');
                 } else {
                     updateTransactionStatus('error', 'Counterparty API communication error!');
@@ -4237,7 +4348,7 @@ function dialogViewAddress(address){
             var msg = $('<div class="text-center"></div>');
             addr = (address) ? address : getWalletAddress();
             msg.qrcode({ text: addr });
-            msg.append('<div style="margin-top:10px" class="btc-wallet-blackbox" id="viewAddress">' + addr + '</div>');
+            msg.append($('<div>').css('margin-top', '10px').addClass('btc-wallet-blackbox').attr('id', 'viewAddress').text(String(addr)));
             return msg;
         },
         buttons:[{
@@ -4246,7 +4357,7 @@ function dialogViewAddress(address){
             cssClass: 'btn-info', 
             action: function(dialog){
                 // Handle copying the address to the system clipboard
-                var address = $('#viewAddress').html();
+                var address = $('#viewAddress').text();
                 if(typeof nw != 'undefined'){
                     var clipboard = nw.Clipboard.get();
                     clipboard.set(address, 'text');
@@ -4276,7 +4387,7 @@ function dialogRemoveWalletAddress(address){
     // Make sure wallet is unlocked
     if(dialogCheckLocked('remove an address'))
         return;
-    dialogConfirm( 'Are you Sure?', 'Remove address ' + address + ' from your wallet?', false, true, function(){ 
+    dialogConfirm( 'Are you Sure?', textMessage('Remove address ' + address + ' from your wallet?'), false, true, function(){
         removeWalletAddress(address);
         updateAddressList();
     });
@@ -4285,6 +4396,11 @@ function dialogRemoveWalletAddress(address){
 // View Private key for current address
 function dialogViewPrivateKey(address){
     var address = (address) ? address : FW.WALLET_ADDRESS;
+    var info = getWalletAddressInfo(address);
+    if(info && info.type==3){
+        dialogMessage('Private Key Unavailable', 'Watch-only addresses do not have a private key in this wallet.', true);
+        return;
+    }
     // Make sure wallet is unlocked before showing send dialog box
     if(!ss.getItem('wallet')){
         dialogMessage('Wallet Locked!', 'You will need to unlock your wallet before you can view the private key', true);
@@ -4294,13 +4410,13 @@ function dialogViewPrivateKey(address){
         type: 'type-default',
         cssClass: 'dialog-view-privkey',
         closeByBackdrop: false,
-        title: '<i class="fa fa-lg fa-fw fa-user-secret"></i> Private Key for ' + address,
+        title: '<i class="fa fa-lg fa-fw fa-user-secret"></i> Private Key for ' + escapeHtml(address),
         message: function(dialog){
             var msg  = $('<div class=""></div>'),
                 net  = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet';
                 addr = (address) ? address : FW.WALLET_ADDRESS,
                 key  = getPrivateKey(net, addr, true);
-            msg.append('<div style="margin-top:10px" class="btc-wallet-blackbox">' + key + '</div>');
+            msg.append($('<div>').css('margin-top', '10px').addClass('btc-wallet-blackbox').text(String(key)));
             msg.append('<div class="alert alert-danger fade in center bold">' +
                             '<h3>Write this private key down and keep it safe!</h3>' +
                             '<ul>' +
@@ -4392,7 +4508,7 @@ function dialogPassword( enable, callback ){
                         err = 'Password and Confirmation password do not match!';
                 }
                 if(err){
-                    dialogMessage(null, err, true);
+                    dialogMessage(null, textMessage(err), true);
                 } else {
                     // Enable wallet encryption
                     if(enable){
@@ -4439,7 +4555,7 @@ function dialogPassphrase(){
         message: function(dialog){
             var msg = $('<div></div>');
             msg.append('<p>Your twelve-word wallet passphrase is shown in the black box below.</p>');
-            msg.append('<div class="btc-wallet-passphrase">' + getWalletPassphrase() + '</div>');
+            msg.append($('<div>').addClass('btc-wallet-passphrase').text(getWalletPassphrase()));
             msg.append('<div class="alert alert-danger fade in center bold">' +
                             '<h3>Write your passphrase down and keep it safe!</h3>' +
                             '<ul>' +
@@ -4510,7 +4626,7 @@ function dialogUpdateAvailable(version){
         title: '<i class="fa fa-lg fa-fw fa-upload"></i> New version available!',
         message: function(dialog){
             var msg = $('<div class="center"></div>');
-            msg.append('<p>A new version of FreeWallet (' + version + ') is now available for download!</p>');
+            msg.append($('<p>').text('A new version of FreeWallet (' + version + ') is now available for download!'));
             return msg;
         },
         buttons:[{
@@ -4532,7 +4648,7 @@ function dialogUpdateAvailable(version){
                         plat = os.platform(),
                         arch = os.arch(),
                         file = 'FreeWallet.',
-                        url  = 'https://github.com/jdogresorg/freewallet-desktop/releases/download/v' + version + '/';
+                        url  = 'https://github.com/jdogresorg/freewallet-desktop/releases/download/v' + encodeURIComponent(String(version)) + '/';
                     // Determine the correct file to download based off platform and architecture
                     if(plat=='darwin'){
                         file += 'osx64.dmg';
@@ -4543,11 +4659,13 @@ function dialogUpdateAvailable(version){
                         file += (arch=='x64') ? 'linux64' : 'linux32';
                         file += '.tgz'
                     }
-                    url += file;
-                    nw.Shell.openExternal(url);
+                    url = safeHttpUrl(url + file);
+                    if(url)
+                        nw.Shell.openExternal(url);
                 } else {
-                    var url = 'https://github.com/jdogresorg/freewallet/releases/tag/v' + version;
-                    window.open(url);
+                    var url = safeHttpUrl('https://github.com/jdogresorg/freewallet/releases/tag/v' + encodeURIComponent(String(version)));
+                    if(url)
+                        window.open(url);
                 }
             }
         }]
@@ -4829,7 +4947,7 @@ function dialogDispenserBuy(){
         type: 'type-default',
         id: 'dialog-dispenser-buy',
         closeByBackdrop: false,
-        title: '<i class="fa fa-fw fa-btc"></i> Buy ' + FW.DIALOG_DATA.name,
+        title: '<i class="fa fa-fw fa-btc"></i> Buy ' + escapeHtml(FW.DIALOG_DATA.name),
         message: $('<div></div>').load('html/dispensers/buy.html'),
     });
 }
@@ -5007,7 +5125,7 @@ function dialogEnableBtcpay(){
                     err = 'Wallet password must contain at least 1 number';
                 }
                 if(err){
-                    dialogMessage(null, err, true);
+                    dialogMessage(null, textMessage(err), true);
                 } else {
                     // Validate wallet password
                     if(isValidWalletPassword(pass)){
@@ -5247,24 +5365,27 @@ function displayContextMenu(event){
         mnu.append(new nw.MenuItem({ 
             label: 'View on TokenScan.io',
             click: function(){ 
-                var url  = FW.EXPLORER_API + '/tx/' + tx;
-                nw.Shell.openExternal(url);
+                var url = safeExplorerUrl('tx/' + encodeURIComponent(String(tx)));
+                if(url)
+                    nw.Shell.openExternal(url);
             }
         }));
         mnu.append(new nw.MenuItem({ 
             label: 'View on Blockstream.info',
             click: function(){ 
                 var net = (FW.WALLET_NETWORK==2) ? 'testnet/' : '',
-                    url = 'https://www.blockstream.info/' + net + 'tx/' + tx;
-                nw.Shell.openExternal(url);
+                    url = safeHttpUrl('https://www.blockstream.info/' + net + 'tx/' + encodeURIComponent(String(tx)));
+                if(url)
+                    nw.Shell.openExternal(url);
             }
         }));
         mnu.append(new nw.MenuItem({ 
             label: 'View on Chain.so',
             click: function(){ 
                 var net = (FW.WALLET_NETWORK==2) ? 'BTCTEST' : 'BTC',
-                    url  = 'https://chain.so/tx/' + net + '/' + tx;
-                nw.Shell.openExternal(url);
+                    url = safeHttpUrl('https://chain.so/tx/' + net + '/' + encodeURIComponent(String(tx)));
+                if(url)
+                    nw.Shell.openExternal(url);
             }
         }));
         menu = mnu;
@@ -5467,10 +5588,16 @@ function processURIData(data){
                     // Use given address or default to current address
                     var addr = (o.address) ? o.address : FW.WALLET_ADDRESS,
                         host = getUrlHostname(o.callback),
-                        key  = getPrivateKey(FW.WALLET_NETWORK, addr);
+                        net  = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet';
+                    if(FWTaproot.isTaprootAddress(addr)){
+                        finishURIAction();
+                        dialogMessage('Error', 'Message signing is not available for Taproot addresses yet.', true);
+                        return;
+                    }
+                    var key = getPrivateKey(net, addr);
                     // Only proceed if we were able to get the key for the address
                     if(key){
-                        var sig = signMessage(FW.WALLET_NETWORK, addr, o.message);
+                        var sig = signMessage(net, addr, o.message);
                         if(sig){
                             o.address   = addr;
                             o.signature = sig;
@@ -5533,7 +5660,7 @@ function processURIData(data){
                     });
                 }
                 ls.setItem('walletAddresses', JSON.stringify(FW.WALLET_ADDRESSES));
-                dialogMessage('<i class="fa fa-lg fa-fw fa-info-circle"></i> Import Successful', 'The following addresses have been added to Freewallet: <br/>' + txt);
+                dialogMessage('<i class="fa fa-lg fa-fw fa-info-circle"></i> Import Successful', textMessage('The following addresses have been added to Freewallet:\n' + txt.replace(/<br>/g, '\n')));
             }
         } else if(o.address){
             // Check if wallet is locked... if so, notify user that they have to unlock wallet
@@ -5548,10 +5675,11 @@ function processURIData(data){
             }
             dialogSend();
         // Handle processing URL externally
-        } else if(o.url && /^(http|https):/i.test(o.url)){
-            var host = getUrlHostname(o.url);
-            dialogConfirm( 'Are you Sure?', 'Open url to ' + host + '?', false, true, function(){ 
-                nw.Shell.openExternal(o.url);
+        } else if(o.url && safeHttpUrl(o.url)){
+            var safeUrl = safeHttpUrl(o.url),
+                host = getUrlHostname(safeUrl);
+            dialogConfirm( 'Are you Sure?', textMessage('Open url to ' + host + '?'), false, true, function(){
+                nw.Shell.openExternal(safeUrl);
             });
         } else {
             // Throw generic failure message if we were not able to 
@@ -5672,7 +5800,7 @@ function updateMarketsView(market){
     // Define some random records/data for testing
     var data = [];
     // Handle looking up all market pairs for the given market
-    for( name in FW.EXCHANGE_MARKETS){
+    for(var name in FW.EXCHANGE_MARKETS){
         var rec = JSON.parse(JSON.stringify(FW.EXCHANGE_MARKETS[name])),
             a   = name.split('/'),
             b   = String(rec[1]).split('/');
@@ -5730,7 +5858,7 @@ function openMarket(market, win){
                 return;
             if(!FreeWalletDex.cacheAssetDivisibility(FW.ASSET_DIVISIBLE, asset, o)){
                 failed = true;
-                dialogMessage('Error', 'Unable to retrieve asset divisibility for ' + asset + '.', true);
+                dialogMessage('Error', textMessage('Unable to retrieve asset divisibility for ' + asset + '.'), true);
                 return;
             }
             resolved[idx] = o.asset;
@@ -5743,21 +5871,25 @@ function openMarket(market, win){
         }, false, function(){
             if(!failed){
                 failed = true;
-                dialogMessage('Error', 'Unable to retrieve asset divisibility for ' + asset + '.', true);
+                dialogMessage('Error', textMessage('Unable to retrieve asset divisibility for ' + asset + '.'), true);
             }
         });
     });
 }
 
 
+// Draw the market chart from cached data after its partial loads
+function drawLoadedMarketChart(){
+    var data = FW.MARKET_DATA && FW.MARKET_DATA[FW.MARKET_NAME];
+    if(data && data.chart && typeof updateMarketChart === 'function')
+        updateMarketChart(FW.MARKET_NAME);
+}
+
 // Function to handle loading various chart types
 function loadChartType(chart){
     // Handle loading the correct chart
-    $('#market-chart-container').load('html/exchange/charts/' + chart + '.html');
-    // Load chart data after brief delay to let page load
-    setTimeout(function(){
-        updateMarketChart(FW.MARKET_NAME);
-    },100);
+    // Draw once the partial has loaded (it defines updateMarketChart) and chart data is cached
+    $('#market-chart-container').load('html/exchange/charts/' + chart + '.html', drawLoadedMarketChart);
 }
 
 
@@ -5786,7 +5918,7 @@ function updateMarketDivisibilityState(market, error){
     if(market==FW.MARKET_NAME)
         $('#market-buy-form button[type="submit"], #market-sell-form button[type="submit"]').prop('disabled', !ready);
     if(error && market==FW.MARKET_NAME)
-        dialogMessage('Error', 'Unable to retrieve divisibility for ' + error + '. Order entry remains disabled.', true);
+        dialogMessage('Error', textMessage('Unable to retrieve divisibility for ' + error + '. Order entry remains disabled.'), true);
     return ready;
 }
 
@@ -5816,7 +5948,9 @@ function updateMarket(market, force){
         // Get all market chart data then update the chart
         updateMarketChartData(market, 1, true, function(data){
             FW.MARKET_DATA[market].chart = data;
-            updateMarketChart(market);
+            // The chart partial may not have loaded yet; its load callback draws it then
+            if(typeof updateMarketChart === 'function' && $('#market-chart').length)
+                updateMarketChart(market);
         });
     } else {
         // Update views using cached data
@@ -5826,7 +5960,8 @@ function updateMarket(market, force){
         updateMarketHistoryView(market);
         updateMarketHistoryView(market, FW.WALLET_ADDRESS);
         updateMarketOrdersView(market, FW.WALLET_ADDRESS);
-        updateMarketChart(market, 10); // delay loading by 10ms to allow chart content to load
+        if(typeof updateMarketChart === 'function' && $('#market-chart').length)
+            updateMarketChart(market, 10); // delay loading by 10ms to allow chart content to load
     }
 }
 
@@ -5897,8 +6032,8 @@ function updateMarketBasicsView( market ){
         fullname = (o.longname!='') ? o.longname : o.name;
         fmt      = (o.price.last.indexOf('.')!=-1) ? '0,0.00000000' : '0,0';
     $('div.market-name').text(name + ' EXCHANGE');
-    $('.market-icon img').attr('src', FW.EXPLORER_API + '/icon/' + assets[0] + '.png');
-    $('.market-pair img').attr('src', FW.EXPLORER_API + '/icon/' + assets[1] + '.png');
+    $('.market-icon img').attr('src', safeExplorerUrl('icon/' + encodeURIComponent(String(assets[0])) + '.png'));
+    $('.market-pair img').attr('src', safeExplorerUrl('icon/' + encodeURIComponent(String(assets[1])) + '.png'));
     $('.market-pair span').text(o.name);
     $('#last-price').text(numeral(o.price.last).format(fmt));
     var pct = numeral(o['24hour'].percent_change).format('0,0.00') + '%',
@@ -5925,7 +6060,9 @@ function updateMarketOrderbookView( market ){
         return;
     var o = FW.MARKET_DATA[market].orderbook;
     // Update the market depth chart
-    updateMarketDepthChart(market, o);
+    // The depth chart partial may not have loaded yet when the order book arrives
+    if(typeof updateMarketDepthChart === 'function')
+        updateMarketDepthChart(market, o);
     // Calculate amount and sum for asks
     var asks  = 0,
         bids  = 0,
@@ -6032,18 +6169,21 @@ function updateMarketHistoryView(market, address){
         scrollCollapse: false,
         paging:         false,
         columns: [
-            { className: "text-left nowrap" },
-            null,
-            null,
-            null,
-            null
+            { className: "text-left nowrap", render: dataTableTextRender },
+            { render: dataTableTextRender },
+            { render: dataTableTextRender },
+            { render: dataTableTextRender },
+            { render: dataTableTextRender }
         ],
         language: {
             emptyTable: "No trades found"
         },
         createdRow: function( row, data, idx ){
             var cls = (data[1]=='sell') ? 'red' : 'green';
-            $('td', row).eq(0).html('<a href="' + FW.EXPLORER_API + '/tx/' + data[5] + '" target="_blank">' + moment.unix(data[0]).format('MM/DD/YY HH:mm') + '</a>');
+            $('td', row).eq(0).empty().append(createExternalLink(
+                safeExplorerUrl('tx/' + encodeURIComponent(String(data[5]))),
+                moment.unix(Number(data[0]) || 0).format('MM/DD/YY HH:mm')
+            ));
             $('td', row).eq(1).removeClass('red green').addClass(cls);
             $('td', row).eq(2).text(numeral(data[2]).format(formats.price));
             $('td', row).eq(3).text(numeral(data[3]).format(formats.amount));
@@ -6077,8 +6217,8 @@ function updateMarketAssetInfo(market){
                 }
                 xcp.text(numeral(o.estimated_value.xcp).format('0,0.00000000'));
                 usd.text(numeral(o.estimated_value.usd).format('0,0.00'));
-                icon.attr('src',FW.EXPLORER_API + '/icon/' + asset + '.png');
-                more.attr('href',FW.EXPLORER_API + '/asset/' + asset);
+                icon.attr('src', safeExplorerUrl('icon/' + encodeURIComponent(String(asset)) + '.png'));
+                more.attr('href', safeExplorerUrl('asset/' + encodeURIComponent(String(asset))));
                 if(updateMarketDivisibilityState(market)){
                     if(FW.MARKET_DATA[market].orderbook)
                         updateMarketOrderbookView(market);
@@ -6096,11 +6236,15 @@ function updateMarketAssetInfo(market){
         // Handle requesting reputation info from coindaddy.io
         getAssetReputationInfo(asset, function(o){ 
             if(!o.error){
-                var rating = o['rating_current'],
-                    text   = (rating>0) ? rating : 'NA',
-                    html   = '<a href="https://reputation.coindaddy.io/xcp/asset/' + asset + '" data-toggle="tooltip" data-placement="bottom" title="View Feedback" target="_blank"><div class="rateit" data-rateit-readonly="true" data-rateit-value="' + rating + '" data-rateit-ispreset="true"></div></a> <span class="rateit-score">' + text + '</span>';
-                html += '<a href="#" class="btn btn-xs btn-success pull-right" data-toggle="tooltip" data-placement="left" title="Leave Feedback" target="_blank"><i class="fa fa-lg fa-bullhorn auto-width"></i></a>'
-                $(sel + ' .reputation').html(html);
+                var rating = Number(o['rating_current']),
+                    text = (rating>0) ? String(o['rating_current']) : 'NA',
+                    reputation = $(sel + ' .reputation').empty(),
+                    feedbackUrl = 'https://reputation.coindaddy.io/xcp/asset/' + encodeURIComponent(String(asset)),
+                    ratingLink = createExternalLink(feedbackUrl, '').attr({ 'data-toggle': 'tooltip', 'data-placement': 'bottom', title: 'View Feedback' }),
+                    ratingWidget = $('<div>').addClass('rateit').attr({ 'data-rateit-readonly': 'true', 'data-rateit-value': Number.isFinite(rating) ? rating : 0, 'data-rateit-ispreset': 'true' }),
+                    feedbackButton = $('<a>').attr({ href: '#', 'data-toggle': 'tooltip', 'data-placement': 'left', title: 'Leave Feedback' }).addClass('btn btn-xs btn-success pull-right').append($('<i>').addClass('fa fa-lg fa-bullhorn auto-width'));
+                ratingLink.append(ratingWidget);
+                reputation.append(ratingLink).append(document.createTextNode(' ')).append($('<span>').addClass('rateit-score').text(String(text))).append(feedbackButton);
                 $('.rateit').rateit();
                 $('[data-toggle="tooltip"]').tooltip({ html: false });
             }
@@ -6134,12 +6278,12 @@ function updateMarketOrdersView(market, address){
         scrollCollapse: false,
         paging:         false,
         columns: [
-            { className: "text-left nowrap" },
-            null,
-            null,
-            null,
-            { className: "no-right-border" },
-            { className: "text-right nowrap" }
+            { className: "text-left nowrap", render: dataTableTextRender },
+            { render: dataTableTextRender },
+            { render: dataTableTextRender },
+            { render: dataTableTextRender },
+            { className: "no-right-border", render: dataTableTextRender },
+            { className: "text-right nowrap", render: dataTableTextRender }
         ],
         language: {
             emptyTable: "No open orders found"
@@ -6150,15 +6294,17 @@ function updateMarketOrdersView(market, address){
         },
         createdRow: function( row, data, idx ){
             var cls = (data[1]=='sell') ? 'red' : 'green',
-                blk = 
-                txt = '<a data-toggle="tooltip" data-placement="right" title="Order expires at block #' + numeral(data[6]).format('0,0') + '"><i class="fa fa-lg fa-info-circle"></i></a>';
-            txt += '<a href="' + FW.EXPLORER_API + '/tx/' + data[5] + '" target="_blank">' + moment.unix(data[0]).format('MM/DD/YY HH:mm') + '</a>';;
-            $('td', row).eq(0).html(txt);
+                infoLink = $('<a>').attr({ 'data-toggle': 'tooltip', 'data-placement': 'right', title: 'Order expires at block #' + numeral(data[6]).format('0,0') }).append($('<i>').addClass('fa fa-lg fa-info-circle')),
+                txLink = createExternalLink(safeExplorerUrl('tx/' + encodeURIComponent(String(data[5]))), moment.unix(Number(data[0]) || 0).format('MM/DD/YY HH:mm'));
+            $('td', row).eq(0).empty().append(infoLink).append(txLink);
             $('td', row).eq(1).removeClass('red green').addClass(cls);
             $('td', row).eq(2).text(numeral(data[2]).format(formats.price));
             $('td', row).eq(3).text(numeral(data[3]).format(formats.amount));
             $('td', row).eq(4).text(numeral(data[4]).format(formats.total));
-            $('td', row).eq(5).html('<a href="#" class="red cancel-button" data-toggle="tooltip" data-placement="left" title="Cancel" data-tx="' + data[7] + '"><i class="fa fa-lg fa-times-circle auto-width"></i></a>');
+            $('td', row).eq(5).empty().append($('<a>')
+                .attr({ href: '#', 'data-toggle': 'tooltip', 'data-placement': 'left', title: 'Cancel', 'data-tx': String(data[7]) })
+                .addClass('red cancel-button')
+                .append($('<i>').addClass('fa fa-lg fa-times-circle auto-width')));
         }
     });
 }
@@ -6261,7 +6407,7 @@ function addDispenserWatchlist(asset){
     var id      = String(asset).replace(/\./g,'-'),
         safe    = escapeHtmlAttribute(asset),
         safeId  = escapeHtmlAttribute(id),
-        tab     = '<li class="tab" data-asset="' + safe +'"><a href="#' + safeId + '" data-toggle="tab"><img src="' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + asset + '.png') + '" class="fw-icon-20"> ' + safe + '</a></li>',
+        tab     = '<li class="tab" data-asset="' + safe +'"><a href="#' + safeId + '" data-toggle="tab"><img src="' + escapeHtmlAttribute(safeExplorerUrl('icon/' + encodeURIComponent(String(asset)) + '.png')) + '" class="fw-icon-20"> ' + safe + '</a></li>',
         content = '<div class="tab-pane" id="' + safeId + '">' +
                   '    <div class="panel panel-default table-responsive">' +
                   '        <table class="datatable table table-striped cell-border table-hover table-condensed text-right" width="100%">' +
@@ -6437,7 +6583,7 @@ function autoCollapseWatchlistTabs(rerun=false){
 // Function to handle updating transaction status area with status messages
 function updateTransactionStatus(status, statusText){
     var el      = $('#transaction-status'),
-        html    = statusText,
+        text    = statusText,
         iconCss = '',
         textCss = '';
     if(el){
@@ -6450,11 +6596,12 @@ function updateTransactionStatus(status, statusText){
         } else if(status=='pending') {
             iconCss = 'fa-spinner fa-spin';
         } else if(status=='clear'){
-            html = '';
+            text = '';
         }
+        el.removeClass('red green').addClass(textCss).empty();
         if(iconCss!='')
-            html = '<i class="fa fa-lg ' + iconCss + '"></i> ' + html;
-        el.removeClass('red green').addClass(textCss).html(html);
+            el.append($('<i>').addClass('fa fa-lg ' + iconCss)).append(document.createTextNode(' '));
+        el.append(document.createTextNode(String(text || '')));
     }
 }
 
@@ -6512,9 +6659,8 @@ function getDonationList(network){
 
 // Function to remove html from string
 function stripHtml(html){
-    var tmp = document.createElement("DIV");
-    tmp.innerHTML = html;
-    return tmp.textContent || tmp.innerText || "";
+    var parsed = new DOMParser().parseFromString(String(html), 'text/html');
+    return parsed.body.textContent || '';
 }
 
 // Function to handle converting any JSON to use the CIP25 standard
@@ -6700,6 +6846,19 @@ function showExtendedAssetInfo(json){
 }
 
 
+function appendMetadataRow(table, label, value, url, colspan) {
+    var row = $('<tr>'),
+        heading = $('<th>').text(String(label)),
+        cell = $('<td>').attr('colspan', colspan || 1);
+    if(url && safeHttpUrl(url))
+        cell.append(createExternalLink(url, value));
+    else
+        cell.text(String(value));
+    row.append(heading).append(cell);
+    table.append(row);
+    return row;
+}
+
  // Function to handle displaying any enhanced asset information (CIP25)
 function showExtendedInfo(o){
     // Basic Asset Information
@@ -6707,7 +6866,7 @@ function showExtendedInfo(o){
     if(o.website){
         var url = getValidUrl(o.website);
         if(isValidUrl(url)){
-            $('#assetWebsite').html('<a href="' + url + '" target="_blank">' + url + '</a>').parent().show();        
+            $('#assetWebsite').empty().append(createExternalLink(url, url)).parent().show();
         } else {
             $('#assetWebsite').text(o.website).parent().show();
         }
@@ -6715,7 +6874,7 @@ function showExtendedInfo(o){
     if(o.pgpsig){
         var url = o.pgpsig;
         if(isValidUrl(url)){
-            $('#pgpSignature').html('<a href="' + url + '" target="_blank">' + url + '</a>').parent().show();        
+            $('#pgpSignature').empty().append(createExternalLink(url, url)).parent().show();
         } else {
             $('#pgpSignature').text(o.pgpsig).parent().show();
         }
@@ -6736,11 +6895,15 @@ function showExtendedInfo(o){
             desc  = o.description,
             el    = $('#assetExtendedDescription');
         if(json.test(desc)||http.test(desc)||https.test(desc)){
-            var arr  = desc.split(';'),
-                html = '<a href="' + getValidUrl(arr[0]) + '" target="_blank">' + arr[0] + '</a>';
+            var arr = desc.split(';'),
+                url = getValidUrl(arr[0]);
+            el.empty();
+            if(safeHttpUrl(url))
+                el.append(createExternalLink(url, arr[0]));
+            else
+                el.text(arr[0]);
             if(arr[1])
-                html += ';' + arr[1];
-            el.html(html);
+                el.append(document.createTextNode(';' + arr[1]));
         } else {
             el.text(desc);
         }
@@ -6761,14 +6924,8 @@ function showExtendedInfo(o){
         table.empty();
         o.contacts.slice(0,10).forEach(function(item){
             var type = item.type.toLowerCase(),
-                html = '<tr><th>' + item.type + '</th><td>' + item.data + '</td></tr>';
-            if(type=='email')
-                html = '<tr><th>' + item.type + '</th><td><a href="mailto:'+ item.data + '">' + item.data + '</a></td></tr>'
-            if(type=='phone'||type=='fax')
-                html = '<tr><th>' + item.type + '</th><td><a href="tel:'+ item.data + '">' + item.data + '</a></td></tr>'
-            if(type=='url')
-                html = '<tr><th>' + item.type + '</th><td><a href="'+ getValidUrl(item.data) + '" target="_blank">' + item.data + '</a></td></tr>'
-            table.append(html);
+                url = (type=='url') ? getValidUrl(item.data) : '';
+            appendMetadataRow(table, item.type, item.data, url);
         });
         $('#contactInfo').show();
     }
@@ -6777,25 +6934,23 @@ function showExtendedInfo(o){
         var table = $('#socialInfo table tbody');
         table.empty();
         o.social.slice(0,10).forEach(function(item){
-            table.append('<tr><th>' + item.type + '</th><td><a href="'+ getValidUrl(item.data) + '" target="_blank">' + item.data + '</a></td></tr>');
+            appendMetadataRow(table, item.type, item.data, getValidUrl(item.data));
         });
         $('#socialInfo').show();
     }
     // Images
     if(o.images.length){
         var table = $('#imagesInfo table tbody'),
-            html  = false;
+            hasImage = false;
         table.empty();
         o.images.slice(0,10).forEach(function(item){
             if(item.data.substring(0,4)=='data')
                 return;
-            html = '<tr><th>' + item.type;
-            if(item.size)
-                html += ' (' + item.size + ')';
-            html += '</th><td><a href="'+ getValidUrl(item.data) + '" target="_blank">' + item.data + '</a></td></tr>';
-            table.append(html);
+            var label = item.type + (item.size ? ' (' + item.size + ')' : '');
+            appendMetadataRow(table, label, item.data, getValidUrl(item.data));
+            hasImage = true;
         });
-        if(html)
+        if(hasImage)
             $('#imagesInfo').show();
     }
     // Audio
@@ -6803,7 +6958,7 @@ function showExtendedInfo(o){
         var table = $('#audioInfo table tbody');
         table.empty();
         o.audio.slice(0,10).forEach(function(item){
-            table.append('<tr><th>' + item.type + '</th><td><a href="'+ getValidUrl(item.data) + '" target="_blank">' + item.data + '</a></td></tr>');
+            appendMetadataRow(table, item.type, item.data, getValidUrl(item.data));
         });
         $('#audioInfo').show();
     }
@@ -6812,7 +6967,7 @@ function showExtendedInfo(o){
         var table = $('#videoInfo table tbody');
         table.empty();
         o.video.slice(0,10).forEach(function(item){
-            table.append('<tr><th>' + item.type + '</th><td><a href="'+ getValidUrl(item.data) + '" target="_blank">' + item.data + '</a></td></tr>');
+            appendMetadataRow(table, item.type, item.data, getValidUrl(item.data));
         });
         $('#videoInfo').show();
     }
@@ -6821,7 +6976,7 @@ function showExtendedInfo(o){
         var table = $('#fileInfo table tbody');
         table.empty();
         o.files.slice(0,10).forEach(function(item){
-            table.append('<tr><th>' + item.type + '</th><td><a href="'+ getValidUrl(item.data) + '" target="_blank">' + item.data + '</a></td></tr>');
+            appendMetadataRow(table, item.type, item.data, getValidUrl(item.data));
         });
         $('#fileInfo').show();
     }
@@ -6829,12 +6984,16 @@ function showExtendedInfo(o){
     if(o.dns.length){
         var table = $('#dnsInfo table tbody');
         table.empty();
-        table.append('<tr><th>Type</th><th>Host</th><th>Value</th></tr>')
+        table.append($('<tr>').append($('<th>').text('Type')).append($('<th>').text('Host')).append($('<th>').text('Value')));
         o.dns.slice(0,10).forEach(function(item){
-            var html = '<tr><td>' + item.type + '</td><td>' + item.host + '</td><td>' + item.value + '</td></tr>';
-            if(item.type.toLowerCase()=='btcdns')
-                html = '<tr><td>' + item.type + '</td><td colspan="2"><a href="'+ getValidUrl(item.value) + '" target="_blank">' + item.value + '</a></td></tr>';
-            table.append(html);
+            if(item.type.toLowerCase()=='btcdns') {
+                appendMetadataRow(table, item.type, item.value, getValidUrl(item.value), 2);
+            } else {
+                table.append($('<tr>')
+                    .append($('<td>').text(String(item.type)))
+                    .append($('<td>').text(String(item.host)))
+                    .append($('<td>').text(String(item.value))));
+            }
         });
         $('#dnsInfo').show();
     }
@@ -6879,7 +7038,7 @@ function showAssetArtwork(o){
         }
         // Force usage of project NFT image if we have one
         if(FW.NFT_DATA)
-            image = FW.EXPLORER_API + '/img/cards/' + FW.NFT_DATA;
+            image = safeExplorerUrl('img/cards/' + encodeURIComponent(String(FW.NFT_DATA)));
         // Extract audio from audio array
         if(o.audio.length){
             var m4a   = getArrayItemByType(o.audio, 'm4a'),
@@ -6960,6 +7119,9 @@ function showAssetArtwork(o){
         $('#artwork-information').show();
         $('#artwork-title').text(title).parent().show();
     }
+    image = image ? safeMediaUrl(image) : '';
+    audio = audio ? safeHttpUrl(audio) : '';
+    video = video ? safeHttpUrl(video) : '';
     if(image||audio||video){
         $('#additionalInfoNotAvailable').hide();
         $('#digitalArtInfo').show();
@@ -6984,8 +7146,10 @@ function showAssetArtwork(o){
                     $('#digitalArtInfo').hide();
                 } else {
                     if(service=='stamp'){
-                        if(svg)
-                            image = 'data:image/svg+xml;base64,' + code;
+                        if(svg){
+                            $('#digitalArtInfo').hide();
+                            return;
+                        }
                         img = $('#artwork-stamp');
                         img.off('error'); // Remove any existing error handlers on this image
                         // If we get error while trying to load image, hide image 
@@ -7000,7 +7164,7 @@ function showAssetArtwork(o){
                         load.hide();
                         img.show();
                     });
-                    img.attr('src',image); 
+                    img.attr('src', image);
                 }
             });
         }
@@ -7008,29 +7172,46 @@ function showAssetArtwork(o){
             $('#video-header').show();
             var el  = $('#video-wrapper'),
                 arr = video.split('.'),
-                ext = arr[arr.length-1].toLowerCase();
+                ext = arr[arr.length-1].toLowerCase(),
+                media;
             if(/youtube/.test(video)){
-                el   = $('#video-wrapper-youtube'),
-                html = '<iframe src="' + video + '" frameborder="0" allowfullscreen class="embedded-video"></iframe>';
+                el = $('#video-wrapper-youtube');
+                media = $('<iframe>')
+                    .attr('src', video)
+                    .attr('frameborder', '0')
+                    .attr('allowfullscreen', true)
+                    .addClass('embedded-video');
             } else {
                 var type = '';
                 if(ext=='mp4') type = 'video/mp4';
                 if(ext=='wmv') type = 'video/x-ms-asf';
-                if(ext=='mov') type = 'video/quicktime'
-                html = '<video draggable="false" controls playsinline="" autoplay="" loop="" class="img-fluid img-responsive" width="100%" style="max-width:400px"><source type="' + type+ '" src="' + video + '"></video>';
+                if(ext=='mov') type = 'video/mp4';
+                media = $('<video>')
+                    .attr({ draggable: false, controls: true, playsinline: true, autoplay: true, loop: true, width: '100%' })
+                    .addClass('img-fluid img-responsive')
+                    .css('max-width', '400px')
+                    .append($('<source>').attr('type', type).attr('src', video));
             }
-            el.html(html).show()
+            el.empty().append(media).show();
         }
         if(audio){
             $('#audio-header').show();
             var el = $('#audio-wrapper');
             if(/soundcloud/.test(audio)){
                 el = $('#audio-wrapper-soundcloud');
-                html = '<iframe src="https://w.soundcloud.com/player/?url=' + audio + '" frameborder="0" allowfullscreen class="soundcloud-audio" style="width:100%;"></iframe>';
+                var playerUrl = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(audio),
+                    media = $('<iframe>')
+                        .attr('src', playerUrl)
+                        .attr('frameborder', '0')
+                        .attr('allowfullscreen', true)
+                        .addClass('soundcloud-audio')
+                        .css('width', '100%');
             } else {
-                html = '<audio src="' + audio + '" autoplay="true" controls loop preload></audio>';
+                var media = $('<audio>')
+                    .attr('src', audio)
+                    .attr({ autoplay: true, controls: true, loop: true, preload: true });
             }
-            el.html(html).show();
+            el.empty().append(media).show();
         }
 
     }
@@ -7050,8 +7231,9 @@ function showAssetArtwork(o){
 // "data:image/png;base64,<binary>" wrapper would have produced a malformed
 // data URL. IMG tags don't have a CORS issue for display.
 function setAssetIcon(image){
-    if(image)
-        $('#assetIcon').attr('src', image);
+    var safe = safeMediaUrl(image);
+    if(safe)
+        $('#assetIcon').attr('src', safe);
 }
 
 // Function to handle converting a base64 string to a hex
@@ -7217,6 +7399,64 @@ function estimateHardwareTransactionSize(tx, additionalSize=0){
     return tx.virtualSize() + signatureAllowance + additionalSize;
 }
 
+function countScriptSigops(script, accurate=false){
+    var chunks = bitcoinjs.script.decompile(script),
+        sigops = 0;
+    if(!chunks)
+        return sigops;
+    chunks.forEach(function(chunk, idx){
+        if(chunk==bitcoinjs.opcodes.OP_CHECKSIG || chunk==bitcoinjs.opcodes.OP_CHECKSIGVERIFY){
+            sigops++;
+        } else if(chunk==bitcoinjs.opcodes.OP_CHECKMULTISIG || chunk==bitcoinjs.opcodes.OP_CHECKMULTISIGVERIFY){
+            var previous = chunks[idx - 1];
+            if(accurate && typeof previous=='number' && previous>=bitcoinjs.opcodes.OP_1 && previous<=bitcoinjs.opcodes.OP_16)
+                sigops += previous - bitcoinjs.opcodes.OP_1 + 1;
+            else
+                sigops += 20;
+        }
+    });
+    return sigops;
+}
+
+function getTransactionSigopCost(tx){
+    var legacySigops = 0,
+        witnessSigops = 0;
+    tx.ins.forEach(function(input){
+        legacySigops += countScriptSigops(input.script, false);
+        var scriptChunks = bitcoinjs.script.decompile(input.script);
+        if(scriptChunks && scriptChunks.length>1 && typeof scriptChunks[scriptChunks.length - 1]!='number')
+            legacySigops += countScriptSigops(scriptChunks[scriptChunks.length - 1], true);
+        var witness = input.witness || [];
+        if(witness.length==1 && (witness[0].length==64 || witness[0].length==65)){
+            witnessSigops++;
+        } else if(witness.length==2 && (witness[1].length==33 || witness[1].length==65)){
+            witnessSigops++;
+        } else if(witness.length){
+            witnessSigops += countScriptSigops(witness[witness.length - 1], true);
+        } else if(!input.script.length){
+            witnessSigops++;
+        }
+    });
+    tx.outs.forEach(function(output){
+        legacySigops += countScriptSigops(output.script, false);
+    });
+    return (legacySigops * 4) + witnessSigops;
+}
+
+function estimateSigopAdjustedVirtualSize(tx, ordinaryVirtualSize=null){
+    var hasBareMultisig = tx.outs.some(function(output){
+        var chunks = bitcoinjs.script.decompile(output.script) || [];
+        return chunks.includes(bitcoinjs.opcodes.OP_CHECKMULTISIG) ||
+            chunks.includes(bitcoinjs.opcodes.OP_CHECKMULTISIGVERIFY);
+    });
+    if(ordinaryVirtualSize===null)
+        ordinaryVirtualSize = tx.virtualSize();
+    if(!hasBareMultisig)
+        return ordinaryVirtualSize;
+    var adjustedVirtualSize = Math.ceil(Math.max(tx.weight(), getTransactionSigopCost(tx) * 20) / 4);
+    return Math.max(ordinaryVirtualSize, adjustedVirtualSize);
+}
+
 // Function to handle generating transactions to determine actual tx size (used in fee estimation)
 function updateTransactionSize(additionalSize=0){
     var submit = $('#btn-submit'),
@@ -7232,30 +7472,37 @@ function updateTransactionSize(additionalSize=0){
             // Set flag to disable ADS system for tx fee calculations
             FW.ADS_DISABLE = true;
             var hardwareSource = isHardwareWallet(source),
+                watchOnlySource = !hardwareSource && Array.isArray(FW.WALLET_ADDRESSES) &&
+                    FW.WALLET_ADDRESSES.some(function(item){
+                        return item.address==source && item.type==3;
+                    }),
                 finishEstimate = function(signedTx){
                 if(!FW.TRANSACTION_SIZE_GUARD.isCurrent(request))
                     return;
-                var txHex = (signedTx) ? signedTx : rawtx;
-                    tx    = bitcoinjs.Transaction.fromHex(txHex),
-                    sz    = tx.virtualSize();
-                // Re-Enable the ADS system
-                FW.ADS_DISABLE = false;
-                if(hardwareSource)
-                    sz = estimateHardwareTransactionSize(tx, additionalSize);
-                else if(!signedTx)
-                    sz = sz + 200;
-                // Add any additional tx size to the total size (MPMA Sends, etc)
-                if(!hardwareSource && additionalSize > 0)
-                    sz = sz + additionalSize;
-                $('#tx-size').val(sz);
-                $('#tx-hex').val(rawtx);
-                updateTransactionStatus('clear');
-                updateMinersFee();
-                // Enable submit button and set flag to ignore clicks
-                FW.IGNORE_SUBMIT = false;
-                submit.removeClass("disabled")
+                try {
+                    var txHex = (signedTx) ? signedTx : rawtx,
+                        tx    = bitcoinjs.Transaction.fromHex(txHex),
+                        sz    = tx.virtualSize();
+                    if(hardwareSource)
+                        sz = estimateHardwareTransactionSize(tx, additionalSize);
+                    else if(!signedTx)
+                        sz = sz + 200;
+                    // Add any additional tx size to the total size (MPMA Sends, etc)
+                    if(!hardwareSource && additionalSize > 0)
+                        sz = sz + additionalSize;
+                    sz = estimateSigopAdjustedVirtualSize(tx, sz);
+                    $('#tx-size').val(sz);
+                    $('#tx-hex').val(rawtx);
+                    updateTransactionStatus('clear');
+                    updateMinersFee();
+                } finally {
+                    // Re-enable transaction systems even if fee display data is unavailable
+                    FW.ADS_DISABLE = false;
+                    FW.IGNORE_SUBMIT = false;
+                    submit.removeClass("disabled");
+                }
             };
-            if(hardwareSource)
+            if(hardwareSource || watchOnlySource)
                 finishEstimate();
             else
                 signTransaction(network, source, dest, rawtx, finishEstimate);

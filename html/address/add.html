@@ -139,7 +139,7 @@ $(document).ready(function(){
 
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             var type = vals.addressType;
 

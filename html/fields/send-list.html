@@ -72,7 +72,7 @@ $(document).ready(function(){
             // Throw error if address/asset combo is used more than once
             var id = address + '-' + asset;
             if(sends[id])
-                errors.push('Duplicate address / asset on line ' + (idx+1)  + ' :<br>&emsp;' + address +  ' / ' + asset);
+                errors.push('Duplicate address / asset on line ' + (idx+1)  + ':\n    ' + address +  ' / ' + asset);
             else 
                 sends[id] = true;
             // Throw error if address list contains source address
@@ -97,7 +97,7 @@ $(document).ready(function(){
             FW.IGNORE_SUBMIT = false;
             $('#btn-submit').removeClass('disabled');
             updateTransactionStatus('clear');
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
             $('#send-list').closest('.form-group').addClass('has-error has-danger');
         };
 
@@ -109,11 +109,18 @@ $(document).ready(function(){
         async.map(assetsList, function(asset, next){
             getAssetInfo(asset, function(info){
                 next(null, info);
+            }, false, function(){
+                next(new Error('Unable to retrieve asset information for ' + asset + '!'));
             });
         }, function(error, assetInfo){
             if(!lookupGuard.isCurrent(request))
                 return;
             FW.MPMA_ASSET_INFO = {};
+            if(error){
+                errors.push(error.message);
+                finishInvalid();
+                return;
+            }
             assetsList.forEach(function(asset, idx){
                 var info = assetInfo[idx];
                 if(!info || info.error || typeof info.divisible === 'undefined'){
@@ -132,6 +139,7 @@ $(document).ready(function(){
                     return;
                 try {
                     row.quantity = FreewalletTransactionHelpers.normalizeMpmaQuantity(row.quantity, info.divisible);
+                    FreewalletTransactionHelpers.mpmaQuantityToProtocol(row.quantity, info.divisible);
                 } catch(e) {
                     errors.push('Invalid quantity on line ' + row.line + ': ' + e.message);
                     return;

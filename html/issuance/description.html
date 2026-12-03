@@ -29,13 +29,25 @@ function generateTransaction(callback=null, broadcast=false){
     var vals      = array2Object($('#change-description-form').serializeArray()),
         network   = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',
         amt_sat   = getSatoshis(vals.amount),
-        asset     = (vals.name!='') ? vals.name : 'A' + Math.floor(Math.random() * 9999999999999999999);
+        asset     = vals.name;
         fee_sat   = getSatoshis(vals['fee-amount']),
-        divisible = (FW.ASSET_INFO.divisible) ? true : false,
         command   = (broadcast) ? 'cpIssuance' : 'createIssuance';
     // Only make call to API to generate transaction if we have required fields
     if(vals.name!=''){
-        eval(command)(network, vals.source, asset, amt_sat, divisible, vals.description, null, fee_sat, false, callback);
+        getAssetInfo(asset, function(info){
+            if(!info || typeof info.divisible === 'undefined'){
+                if(callback)
+                    callback();
+                updateTransactionStatus('error', 'Unable to determine token divisibility. Please try again.');
+                return;
+            }
+            var divisible = info.divisible === true || info.divisible === 1 || info.divisible === '1';
+            eval(command)(network, vals.source, asset, amt_sat, divisible, vals.description, null, fee_sat, false, callback);
+        }, true, function(){
+            if(callback)
+                callback();
+            updateTransactionStatus('error', 'Unable to load token information. Please try again.');
+        });
     } else {
         if(callback)
             callback();
@@ -127,19 +139,18 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             // Callback to run after broadcasting transaction
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-change-description');
-                    dialogMessage('<i class="fa fa-lg fa-edit"></i> Description Change Successful', '<center>Your issuance has been broadcast to the network and your token description should be updated shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API +'/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                    dialogMessage('<i class="fa fa-lg fa-edit"></i> Description Change Successful', transactionSuccessMessage('Your issuance has been broadcast to the network and your token description should be updated shortly.', tx));
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-question-circle"></i> Confirm Description Change?',
-                msg   = getConfirmationMessage('<center>Change <b>' + vals.name + '</b> description to \'' + stripHtml(vals.description) + '\'</center>', vals);
+                msg   = getConfirmationMessage('<center>Change <b>' + escapeHtml(vals.name) + '</b> description to \'' + escapeHtml(stripHtml(vals.description)) + '\'</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

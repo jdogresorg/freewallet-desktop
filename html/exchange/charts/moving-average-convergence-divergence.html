@@ -23,8 +23,8 @@
 // Handle updating market chart
 function updateMarketChart( market ){
     var assets = String(market).split('/'),
-        asset1 = assets[0],
-        asset2 = assets[1],
+        asset1 = escapeHtml(assets[0]),
+        asset2 = escapeHtml(assets[1]),
         data   = FW.MARKET_DATA[market].chart.ohlc;
     // set the allowed units for data grouping
     var groupingUnits = [[

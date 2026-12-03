@@ -398,6 +398,22 @@ function displayServerSettings(){
     });
 }
 
+function parseSettingSatoshis(value, integerIsSatoshis){
+    var text = String(value).trim();
+    if(!/^(?:\d+|\d*\.\d{1,8})$/.test(text))
+        return null;
+    var numeric = Number(text);
+    if(!Number.isFinite(numeric))
+        return null;
+    if(integerIsSatoshis && numeric>=1)
+        return (numeric > Number.MAX_SAFE_INTEGER) ? Infinity : Math.floor(numeric);
+    var parts = text.split('.'),
+        whole = parts[0] || '0',
+        fraction = (parts[1] || '').padEnd(8, '0'),
+        satoshis = (BigInt(whole) * 100000000n) + BigInt(fraction || '0');
+    return (satoshis > BigInt(Number.MAX_SAFE_INTEGER)) ? Infinity : Number(satoshis);
+}
+
 $(document).ready(function(){
     var ls = localStorage,
         ss = sessionStorage;
@@ -466,26 +482,27 @@ $(document).ready(function(){
 
     // Handle making sure minimum fee is within sane ranges (250-10,000 satoshis)
     $('#minimum-tx-fee').change(function(){
-        var el   = $(this);
-            val  = el.val(),
-            sats = numeral(numeral(val).format('0.00000000').split('.')[1]).format('0'),
+        var el   = $(this),
+            val  = String(el.val()).trim(),
+            sats = parseSettingSatoshis(val, false),
             min  = 250,
             max  = 10000;
-        // Force format to 0.00000000
-        el.val(numeral(val).format('0.00000000'));
         var errors = [];
-        if(sats < min)
+        if(sats===null)
+            errors.push('Minimum Fee must be a BTC amount with no more than 8 decimal places, for example 0.00000250.');
+        else if(sats < min)
             errors.push('Minimum Fee is below minmum of ' + numeral(min).format('0,0') + ' satoshis!');
-        if(sats > max)
+        else if(sats > max)
             errors.push('Minimum Fee is above maximum of ' + numeral(max).format('0,0') + ' satoshis!');
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>'));
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors));
             // Reset displayed fee to current setting
             var fee = numeral(FW.MINIMUM_TX_FEE * 0.00000001).format('0.00000000');
             $('#minimum-tx-fee').val(fee);
         } else {
             // Update minimum fee and save setting
+            el.val(numeral(sats * 0.00000001).format('0.00000000'));
             FW.MINIMUM_TX_FEE = sats;
             ls.setItem('feeMinimum', sats);
             dialogMessage('<i class="fa fa-lg fa-fw fa-floppy-o"></i> Minimum Fee Saved', 'Your minimum fee information has been successfully saved.');
@@ -550,8 +567,10 @@ $(document).ready(function(){
     // Handle updating the network
     $('#settings-network').change(function(){
         // Make sure wallet is unlocked
-        if(dialogCheckLocked('change wallet networks'))
+        if(dialogCheckLocked('change wallet networks')){
+            $(this).selectpicker('val', String(FW.WALLET_NETWORK));
             return;
+        }
         var net = $(this).val();
         setWalletNetwork(net);
         setCounterpartyAPI(net);
@@ -565,8 +584,10 @@ $(document).ready(function(){
     // Handle Updating the auto-lock function
     $('#wallet-autolock').change(function(){
         // Make sure wallet is unlocked
-        if(dialogCheckLocked('change wallet auto-lock time'))
+        if(dialogCheckLocked('change wallet auto-lock time')){
+            $(this).selectpicker('val', String(FW.WALLET_AUTOLOCK));
             return;
+        }
         var val = $(this).val();
         FW.WALLET_AUTOLOCK = val;
         ls.setItem('walletAutoLock', FW.WALLET_AUTOLOCK);
@@ -574,7 +595,7 @@ $(document).ready(function(){
 
     // Handle saving regular dust size on change
     $('#regular-dust-size').change(function(e){
-        var val = $(this).val(),
+        var val = String($(this).val()).trim(),
             usd = $('#regular-dust-value'),
             btc = getAssetPrice('BTC',true),
             errors = [];
@@ -582,30 +603,27 @@ $(document).ready(function(){
             FW.DUST_SIZE_REGULAR = false;
             ls.removeItem('dustSizeRegular');
         } else {
-            // Auto-convert integers into sats
-            if(val>=1)
-                val = val * 0.00000001;
-            // Convert from 0.00000000 to sats format
-            sats = parseInt(val * 100000000);
+            var sats = parseSettingSatoshis(val, true);
             // Throw error if user goes over max 
             var max = 100000,
                 min = 546;
-            if(sats>max)
+            if(sats===null)
+                errors.push('Regular dust size must be a BTC amount or a satoshi value.');
+            else if(sats>max)
                 errors.push('Maximum dust value is  ' + numeral(max * 0.00000001).format('0,0.00000000') + '!');
-            if(sats<min)
+            else if(sats<min)
                 errors.push('Minimum dust value is  ' + numeral(min * 0.00000001).format('0,0.00000000') + '!');
             // Display any error message
             if(errors.length){
-                dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>'));
+                dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors));
                 // Reset displayed fee to current setting
-                FW.DUST_SIZE_REGULAR = false;
-                ls.removeItem('dustSizeRegular');
-                $(this).val('');
+                var current = FW.DUST_SIZE_REGULAR;
+                $(this).val((current===false) ? '' : numeral(current * 0.00000001).format('0.00000000'));
             } else {
                 FW.DUST_SIZE_REGULAR = sats;
                 ls.setItem('dustSizeRegular', sats);
-                $(this).val(numeral(val).format('0.00000000'));
-                usd.val(numeral(val * btc.price_usd).format('0.00'));
+                $(this).val(numeral(sats * 0.00000001).format('0.00000000'));
+                usd.val(numeral(sats * 0.00000001 * btc.price_usd).format('0.00'));
             }
         }
     });
@@ -620,7 +638,7 @@ $(document).ready(function(){
 
     // Handle saving multisig dust size on change
     $('#multisig-dust-size').change(function(e){
-        var val    = $(this).val(),
+        var val    = String($(this).val()).trim(),
             usd    = $('#multisig-dust-value'),
             btc    = getAssetPrice('BTC',true),
             errors = [];
@@ -628,30 +646,27 @@ $(document).ready(function(){
             FW.DUST_SIZE_MULTISIG = false;
             ls.removeItem('dustSizeMultisig');
         } else {
-            // Auto-convert integers into sats
-            if(val>=1)
-                val = val * 0.00000001;
-            // Convert from 0.00000000 to sats format
-            sats = parseInt(val * 100000000);
+            var sats = parseSettingSatoshis(val, true);
             // Throw error if user goes over max 
             var max = 100000,
                 min = 546;
-            if(sats>max)
+            if(sats===null)
+                errors.push('Multisig dust size must be a BTC amount or a satoshi value.');
+            else if(sats>max)
                 errors.push('Maximum dust value is  ' + numeral(max * 0.00000001).format('0,0.00000000') + '!');
-            if(sats<min)
+            else if(sats<min)
                 errors.push('Minimum dust value is  ' + numeral(min * 0.00000001).format('0,0.00000000') + '!');
             // Display any error message
             if(errors.length){
-                dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>'));
+                dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors));
                 // Reset displayed fee to current setting
-                FW.DUST_SIZE_MULTISIG = false;
-                ls.removeItem('dustSizeMultisig');
-                $(this).val('');
+                var current = FW.DUST_SIZE_MULTISIG;
+                $(this).val((current===false) ? '' : numeral(current * 0.00000001).format('0.00000000'));
             } else {
                 FW.DUST_SIZE_MULTISIG = sats;
                 ls.setItem('dustSizeMultisig', sats);
-                $(this).val(numeral(val).format('0.00000000'));
-                usd.val(numeral(val * btc.price_usd).format('0.00'));
+                $(this).val(numeral(sats * 0.00000001).format('0.00000000'));
+                usd.val(numeral(sats * 0.00000001 * btc.price_usd).format('0.00'));
             }
         }
     });
@@ -696,24 +711,23 @@ $(document).ready(function(){
 
     // Handle saving donation amount on change
     $('#donate-amount').change(function(e){
-        var val = $(this).val(),
+        var val = String($(this).val()).trim(),
             usd = $('#donate-value'),
             btc = getAssetPrice('BTC',true),
             errors = [];
-        if(val>=1)
-            val = val * 0.00000001;
-        // Convert from 0.00000000 to sats format
-        sats = parseInt(val * 100000000);
+        var sats = parseSettingSatoshis(val, true);
         // Throw error if user goes over max 
         var max = 100000,
             min = 546;
-        if(sats>max)
+        if(sats===null)
+            errors.push('Donation amount must be a BTC amount or a satoshi value.');
+        else if(sats>max)
             errors.push('Maximum donation value is  ' + numeral(max * 0.00000001).format('0,0.00000000') + '!');
-        if(sats<min)
+        else if(sats<min)
             errors.push('Minimum donation value is  ' + numeral(min * 0.00000001).format('0,0.00000000') + '!');
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>'));
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors));
             $(this).val(numeral(FW.DONATE_AMOUNT * 0.00000001).format('0,0.00000000'));
         } else {
             FW.DONATE_AMOUNT = sats;
@@ -722,8 +736,9 @@ $(document).ready(function(){
             } else {
                 ls.setItem('donateAmount', sats);
             }
-            $(this).val(numeral(val).format('0.00000000'));
-            usd.val(numeral(val * btc.price_usd).format('0.00'));
+            $(this).val(numeral(sats * 0.00000001).format('0.00000000'));
+            var btcPrice = btc && Number(btc.price_usd);
+            usd.val(Number.isFinite(btcPrice) ? numeral(sats * 0.00000001 * btcPrice).format('0.00') : '');
         }
     });
 

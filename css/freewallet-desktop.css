@@ -1101,6 +1101,11 @@ td div.tooltip-header {
 .highcharts-point {
     stroke: #000000;
 }
+/* Hide y axis lines and ticks, as the Highcharts 6 stylesheet did (charts set yAxis lineWidth 2) */
+.highcharts-yaxis .highcharts-axis-line,
+.highcharts-yaxis .highcharts-tick {
+    stroke-width: 0;
+}
 .highcharts-candlestick-series .highcharts-point-up {
     fill: green !important;
 }

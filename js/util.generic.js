@@ -46,6 +46,109 @@ function escapeHtmlAttribute(value) {
   });
 }
 
+function escapeHtml(value) {
+  return escapeHtmlAttribute(value);
+}
+
+function safeHttpUrl(value, fallback) {
+  var url;
+  try {
+    url = new URL(String(value));
+  } catch (_) {
+    return typeof fallback === 'undefined' ? '' : fallback;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:')
+    return typeof fallback === 'undefined' ? '' : fallback;
+  return url.href;
+}
+
+function safeMediaUrl(value, fallback) {
+  var stringValue = String(value);
+  if (/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(stringValue))
+    return stringValue;
+  return safeHttpUrl(stringValue, fallback);
+}
+
+function safeExplorerUrl(path) {
+  var base = safeHttpUrl(FW.EXPLORER_API);
+  if (!base)
+    return '';
+  try {
+    return new URL(String(path).replace(/^\/+/, ''), base.replace(/\/?$/, '/')).href;
+  } catch (_) {
+    return '';
+  }
+}
+
+function textMessage(value) {
+  return $('<div>').css('white-space', 'pre-line').text(String(value));
+}
+
+function errorListMessage(errors) {
+  return textMessage(errors.join('\n'));
+}
+
+function transactionSuccessMessage(message, tx) {
+  var content = $('<div>').addClass('text-center').text(String(message));
+  content.append('<br><br>');
+  content.append(createExternalLink(
+    safeExplorerUrl('tx/' + encodeURIComponent(String(tx))),
+    'View Transaction'
+  ).addClass('btn btn-success'));
+  return content;
+}
+
+function createExternalLink(url, label) {
+  var safe = safeHttpUrl(url, '#');
+  return $('<a>')
+    .attr('href', safe)
+    .attr('target', '_blank')
+    .attr('rel', 'noopener noreferrer')
+    .text(String(label));
+}
+
+function createAssetIcon(asset, className) {
+  var url = safeExplorerUrl('icon/' + encodeURIComponent(String(asset)) + '.png');
+  if (!url)
+    return $();
+  return $('<img>').attr('src', url).addClass(className || '');
+}
+
+function setAssetWithIcon(element, label, icon, className) {
+  element.empty();
+  var image = createAssetIcon(icon, className);
+  if (image.length)
+    element.append(image);
+  element.append(document.createTextNode(String(label)));
+  return element;
+}
+
+function setQuantityWithAsset(element, quantity, asset) {
+  element.empty().append(document.createTextNode(String(quantity) + '\u00a0'));
+  element.append(createAssetIcon(asset, 'asset-icon-sm pull-left'));
+  element.append(document.createTextNode(String(asset)));
+  return element;
+}
+
+function createLivestamp(value) {
+  var timestamp = Number(value);
+  if (!Number.isFinite(timestamp))
+    timestamp = 0;
+  return $('<span>').attr('data-livestamp', timestamp).addClass('nowrap');
+}
+
+function highlightEscapedText(value, search) {
+  var safeValue = escapeHtml(value),
+      safeSearch = escapeHtml(search);
+  if (!safeSearch)
+    return safeValue;
+  return safeValue.replace(safeSearch, '<span class="highlight-search-term">' + safeSearch + '</span>');
+}
+
+function dataTableTextRender(data, type) {
+  return type === 'display' ? escapeHtml(data) : data;
+}
+
 function randomIntFromInterval(min, max) {
   return Math.floor(Math.random() * (max - min + 1) + min);
 }

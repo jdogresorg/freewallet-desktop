@@ -72,8 +72,8 @@ $(document).ready(function(){
         var icon = $('.fw-callback-icon');
 
         // Display the hostname and protocol of the remote server
-        $('.fw-callback-hostname').html(getHostname(data.callback));
-        $('.fw-callback-protocol').html(getProtocol(data.callback));
+        $('.fw-callback-hostname').text(getHostname(data.callback));
+        $('.fw-callback-protocol').text(getProtocol(data.callback));
         $('.fw-callback-protocol').addClass(getColor(data.callback));
 
         if(data.address)
@@ -82,8 +82,8 @@ $(document).ready(function(){
             $('#message').val(data.message);
         if(data.signature)
             $('#signature').val(data.signature);
-        if(data.icon){
-            icon.attr('src',data.icon);
+        if(data.icon && safeHttpUrl(data.icon)){
+            icon.attr('src', safeHttpUrl(data.icon));
         } else {
             icon.hide();
         }
@@ -101,9 +101,14 @@ $(document).ready(function(){
 
     // Handle sending data to remote server if user clicks 'Yes'
     $('#btn-yes').click($.debounce(100,function(e){
+        var callbackUrl = safeHttpUrl(data.callback);
+        if(!callbackUrl){
+            dialogMessage('Error', 'The callback URL is not a valid HTTP(S) URL.', true);
+            return;
+        }
         $.ajax({
             type: "POST",
-            url: data.callback,
+            url: callbackUrl,
             data: { 
                 address: data.address,
                 message: data.message,

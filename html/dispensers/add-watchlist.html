@@ -56,7 +56,7 @@ $(document).ready(function(){
             errors.push('You can only create 10 dispenser watchlists!');
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             var asset = vals.name,
                 found = false;

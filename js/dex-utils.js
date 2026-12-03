@@ -1,30 +1,44 @@
 (function(root){
     'use strict';
 
-    function toProtocolQuantity(amount, divisible){
+    function normalizeAssetAmount(amount, divisible){
         var value = String(amount).replace(/,/g, '').trim();
         if(!/^\d+(\.\d+)?$/.test(value))
-            return NaN;
+            return null;
         var parts = value.split('.'),
+            whole = parts[0].replace(/^0+(?=\d)/, ''),
             fraction = parts[1] || '';
         if(divisible){
             if(fraction.length>8)
-                return NaN;
+                return null;
             fraction = (fraction + '00000000').slice(0, 8);
-            return (Number(parts[0]) * 100000000) + Number(fraction);
+            return whole + '.' + fraction;
         }
         if(fraction && !/^0+$/.test(fraction))
+            return null;
+        return whole;
+    }
+
+    function toProtocolQuantity(amount, divisible){
+        var normalized = normalizeAssetAmount(amount, divisible),
+            protocol;
+        if(normalized===null)
             return NaN;
-        return Number(parts[0]);
+        protocol = BigInt(divisible ? normalized.replace('.', '') : normalized);
+        if(protocol <= BigInt(Number.MAX_SAFE_INTEGER))
+            return Number(protocol);
+        return protocol.toString();
     }
 
     function cacheAssetDivisibility(cache, requestedAsset, info){
         if(!info || !info.asset || typeof info.divisible !== 'boolean')
             return false;
-        cache[requestedAsset] = info.divisible;
-        cache[info.asset] = info.divisible;
+        // Keep BTC and XCP divisible (explorers report BTC as indivisible, which blocks BTC-priced DEX orders)
+        var divisible = (info.asset==='BTC' || info.asset==='XCP') ? true : info.divisible;
+        cache[requestedAsset] = divisible;
+        cache[info.asset] = divisible;
         if(info.asset_longname)
-            cache[info.asset_longname] = info.divisible;
+            cache[info.asset_longname] = divisible;
         return true;
     }
 
@@ -68,6 +82,7 @@
     }
 
     root.FreeWalletDex = {
+        normalizeAssetAmount: normalizeAssetAmount,
         toProtocolQuantity: toProtocolQuantity,
         cacheAssetDivisibility: cacheAssetDivisibility,
         getMarketFormats: getMarketFormats,

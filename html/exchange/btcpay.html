@@ -61,13 +61,13 @@ $(document).ready(function(){
                 amountA = (data.forward_asset=='BTC') ? data.forward_quantity : data.backward_quantity,
                 amountB = (data.forward_asset=='BTC') ? data.backward_quantity : data.forward_quantity,
                 format  = '0,0.00000000';
-            $('#infoA').html(numeral(amountA).format(format) + '<br>BTC');
-            $('#infoB').html(numeral(amountB).format(format) + '<br>' + asset);
-            $('#assetB-icon').attr('src', FW.EXPLORER_API + '/icon/' + asset + '.png');
+            $('#infoA').empty().append(document.createTextNode(numeral(amountA).format(format))).append('<br>').append(document.createTextNode('BTC'));
+            $('#infoB').empty().append(document.createTextNode(numeral(amountB).format(format))).append('<br>').append(document.createTextNode(String(asset)));
+            $('#assetB-icon').attr('src', safeExplorerUrl('icon/' + encodeURIComponent(String(asset)) + '.png'));
             // Request info on the non-BTC asset and set the asset amount properly (divisible or not)
             getAssetInfo(asset, function(o){
                 var format = (o.divisible) ? '0,0.00000000' : '0,0';
-                $('#infoB').html(numeral(amountB).format(format) + '<br>' + asset);
+                $('#infoB').empty().append(document.createTextNode(numeral(amountB).format(format))).append('<br>').append(document.createTextNode(String(asset)));
             });                
             console.log('data=',data);
             // Update form with data
@@ -120,7 +120,7 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             var fee_sat  = getSatoshis(vals['fee-amount']),
                 match_id = vals.tx0_hash + '_' + vals.tx1_hash;
@@ -128,8 +128,7 @@ $(document).ready(function(){
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-btcpay');
-                    dialogMessage('<i class="fa fa-lg fa-check"></i> BTCPay Successful', '<center>Your BTC payment has been broadcast to the network and your order should complete shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                    dialogMessage('<i class="fa fa-lg fa-check"></i> BTCPay Successful', transactionSuccessMessage('Your BTC payment has been broadcast to the network and your order should complete shortly.', tx));
                     // Remove the order match from the queue and check the queue again after a brief delay to let the previous dialog box close 
                     removeFromBtcpayQueue(vals.tx0_hash, vals.tx1_hash);
                     setTimeout(function(){ processBtcpayQueue(); },1000);

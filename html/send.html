@@ -57,7 +57,7 @@ function generateTransaction(callback=null, broadcast=false){
     var vals    = array2Object($('#send-form').serializeArray()),
         network = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',
         amt_sat = getSatoshis(vals.amount),
-        asset   = (vals.name!='') ? vals.name : 'A' + Math.floor(Math.random() * 9999999999999999999);
+        asset   = vals.name;
         fee_sat = getSatoshis(vals['fee-amount']),
         is_data = (vals['memo-type']=='data') ? true : false,
         command = (broadcast) ? 'cpSend' : 'createSend';
@@ -298,21 +298,20 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             // Callback to run after broadcasting send
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-send');
-                    dialogMessage('<i class="fa fa-lg fa-send"></i> Send Successful', '<center>Your send has been broadcast to the network and should complete shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API +'/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                    dialogMessage('<i class="fa fa-lg fa-send"></i> Send Successful', transactionSuccessMessage('Your send has been broadcast to the network and should complete shortly.', tx));
                 }
             }
             // Handle processing a single send
             if(type=='single'){
                 // Confirm the action with the user
-                var title = '<img src="' + FW.EXPLORER_API + '/icon/' + FW.ASSET_INFO.asset + '.png" class="fw-icon-20 margin-right-5"> Confirm ' + vals.name + ' Send?';
-                    msg   = '<center>Send <b>' + vals.amount + ' ' + vals.name + '</b><br/>to <b>' + vals.destination + '</b></center>';
+                var title = '<img src="' + escapeHtmlAttribute(safeExplorerUrl('icon/' + encodeURIComponent(String(FW.ASSET_INFO.asset)) + '.png')) + '" class="fw-icon-20 margin-right-5"> Confirm ' + escapeHtml(vals.name) + ' Send?';
+                    msg   = '<center>Send <b>' + escapeHtml(vals.amount) + ' ' + escapeHtml(vals.name) + '</b><br/>to <b>' + escapeHtml(vals.destination) + '</b></center>';
             }
             if(type=='multiple'){
                 var title = 'Confirm Send?';

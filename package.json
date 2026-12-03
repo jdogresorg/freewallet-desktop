@@ -12,6 +12,10 @@
     "url": "https://github.com/jdogresorg/freewallet-desktop.git"
   },
   "single-instance": true,
+  "scripts": {
+    "test": "node --test --test-timeout=120000 'tests/*.test.*' 'test/*.test.*'",
+    "release-check": "node release-check/run.mjs"
+  },
   "window": {
     "title": "FreeWallet",
     "icon": "images/freewallet-icon-180.png",
@@ -44,5 +48,10 @@
   },
   "overrides": {
     "moment-timezone": "0.5.48"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "pe-library": "1.0.1",
+    "resedit": "2.0.3"
   }
 }

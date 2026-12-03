@@ -85,8 +85,13 @@ $(document).ready(function(){
         // Display any error message
         updateTransactionStatus('clear');
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
+            if(FWTaproot.isTaprootAddress(vals.source)){
+                $('#signed-message').val('');
+                updateTransactionStatus('error', 'Message signing is not available for Taproot addresses yet.');
+                return;
+            }
             updateTransactionStatus('pending', 'Signing message...');
             // Handle signing the message and populating the 'Signed' box
             var network   = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',

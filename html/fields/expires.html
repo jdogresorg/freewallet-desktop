@@ -14,7 +14,7 @@
 <script>
 // Function to handle updating the 'Available' information
 function updateExpirationBlock(){
-    var expires = $('#expires').val().replace(',',''),
+    var expires = $('#expires').val().replace(/,/g,''),
         network = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',
         current = FW.NETWORK_INFO.network_info[network].block_height;
         block   = parseInt(current) + parseInt(expires) + 1;
@@ -33,7 +33,7 @@ $(document).ready(function(){
     });
 
     $('#expires').blur(function(){
-        $(this).val(numeral($(this).val().replace(',','')).format('0,0'));
+        $(this).val(numeral($(this).val().replace(/,/g,'')).format('0,0'));
     });
 
 });

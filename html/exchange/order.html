@@ -129,11 +129,11 @@ $(document).ready(function(){
                 formatB = (FW.ASSET_DIVISIBLE[assetB]) ? '0,0.00000000' : '0,0',
                 amountA = (data.type=='buy') ? numeral(data.get_amount).format(formatA) : numeral(data.give_amount).format(formatA),
                 amountB = (data.type=='buy') ? numeral(data.give_amount).format(formatB) : numeral(data.get_amount).format(formatB);
-            $('#infoA').html(amountA + '<br>' + assetA);
-            $('#infoB').html(amountB + '<br>' + assetB);
-            $('#assetA-icon').attr('src', FW.EXPLORER_API + '/icon/' + assetA + '.png');
-            $('#assetB-icon').attr('src', FW.EXPLORER_API + '/icon/' + assetB + '.png');
-            $('.order-type').html(data.type.charAt(0).toUpperCase() + data.type.slice(1));
+            $('#infoA').empty().append(document.createTextNode(String(amountA))).append('<br>').append(document.createTextNode(String(assetA)));
+            $('#infoB').empty().append(document.createTextNode(String(amountB))).append('<br>').append(document.createTextNode(String(assetB)));
+            $('#assetA-icon').attr('src', safeExplorerUrl('icon/' + encodeURIComponent(String(assetA)) + '.png'));
+            $('#assetB-icon').attr('src', safeExplorerUrl('icon/' + encodeURIComponent(String(assetB)) + '.png'));
+            $('.order-type').text(data.type.charAt(0).toUpperCase() + data.type.slice(1));
             // Display additional options for auto-signing the BTCpay transaction
             if(data.give_asset=='BTC')
                 $('#btcpay').show();
@@ -201,15 +201,14 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             var autopay = (vals.autopay=='Y') ? 1 : 0;
             // Callback to run after broadcasting tx
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-create-order');
-                    dialogMessage('<i class="fa fa-lg fa-check"></i> Order Creation Successful', '<center>Your order has been broadcast to the network and should be placed shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API + '/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                    dialogMessage('<i class="fa fa-lg fa-check"></i> Order Creation Successful', transactionSuccessMessage('Your order has been broadcast to the network and should be placed shortly.', tx));
                     // Add transaction to BTCpay monitoring list
                     if(vals.give_asset=='BTC'){
                         if(!FW.BTCPAY_ORDERS[network])

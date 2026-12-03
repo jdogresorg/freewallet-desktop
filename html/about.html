@@ -60,8 +60,8 @@ $(document).ready(function(){
         cp_version = apiInfo.version;
 
     // Display current version number
-    $('#fw_version').html(fw_version);
-    $('#cp_version').html(cp_version);
+    $('#fw_version').text(fw_version);
+    $('#cp_version').text(cp_version);
 
     // Handle showing/hiding the debug button
     if(is_nwjs()){

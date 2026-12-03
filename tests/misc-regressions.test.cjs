@@ -166,6 +166,7 @@ test('hardware fee estimates use unsigned size without opening the signer', () =
             callback('signed');
         },
         bitcoinjs: { Transaction: { fromHex(hex) { return hex === 'signed' ? signedTx : unsignedTx; } } },
+        estimateSigopAdjustedVirtualSize(tx, size) { return size; },
         updateTransactionStatus() {},
         updateMinersFee() {},
         $(selector) {

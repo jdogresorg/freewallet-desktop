@@ -101,13 +101,13 @@ FW.DISPENSERS_DATATABLE_CONFIG = {
         }
     },
     columns: [
-        { className: "text-left" },
-        null,
-        null,
-        null,
-        null,
-        null,
-        {sortable: false}
+        { className: "text-left", render: dataTableTextRender },
+        { render: dataTableTextRender },
+        { render: dataTableTextRender },
+        { render: dataTableTextRender },
+        { render: dataTableTextRender },
+        { render: dataTableTextRender },
+        { sortable: false, render: dataTableTextRender }
     ],
     // Callback called whenever the screen is table drawn
     drawCallback: function( settings ){
@@ -130,33 +130,34 @@ FW.DISPENSERS_DATATABLE_CONFIG = {
         var fmt  = (String(data[1]).indexOf('.')==-1) ? '0,0' : '0,0.00000000',
             id   = $(this).attr('id'),
             name = data[0],
-            html = '';
+            asset,
+            cell = $('td', row).eq(0).empty();
         // Save tx hash in element so we can easily reference when user clicks to launch dispenser url in separate window
         $(row).attr('data', data);
         // Display Asset or address name and make it clickable
         if(id=='my-dispensers-table'){
-            var [name, asset] = data[0].split('|');
-            html = '<img src="' + FW.EXPLORER_API + '/icon/' + asset + '.png" class="fw-icon-20 pull-left">&nbsp;';
+            [name, asset] = data[0].split('|');
+            cell.append(createAssetIcon(asset, 'fw-icon-20 pull-left'));
+            cell.append(document.createTextNode('\u00a0'));
         }
-        html += '<a href="#" class="dispenser-link">' + name + '</a>';
-        $('td', row).eq(0).html(html);
+        cell.append($('<a>').attr('href', '#').addClass('dispenser-link').text(String(name)));
         $('td', row).eq(1).text(numeral(data[1]).format(fmt));
         $('td', row).eq(2).text(numeral(data[2]).format(fmt));
         $('td', row).eq(3).text(numeral(data[3]).format(fmt));
         $('td', row).eq(4).text(numeral(data[4]).format('0,0.00000000'));
         var status = (data[5]==10) ? 'Closed' : 'Open',
             cls    = (data[5]==10) ? 'red' : 'green',
-            html   = '<span class="' + cls + '">' + status + '</span>&nbsp;';
-        $('td', row).eq(5).html(html);
-        html = '';
+            statusCell = $('td', row).eq(5).empty();
+        statusCell.append($('<span>').addClass(cls).text(status)).append(document.createTextNode('\u00a0'));
+        var action = $();
         if(id=='my-dispensers-table'){
             if(status=='Open')
-                html = '<div class="pull-right btn-xs btn-danger btn-close" data-toggle="tooltip" data-placement="left" title="Close Dispenser" data-tx="' + data[7] + '"><i class="fa fa-close"></i>&nbsp;Close</div>';
+                action = $('<div>').addClass('pull-right btn-xs btn-danger btn-close').attr({ 'data-toggle': 'tooltip', 'data-placement': 'left', title: 'Close Dispenser', 'data-tx': String(data[7]) }).append($('<i>').addClass('fa fa-close')).append(document.createTextNode('\u00a0Close'));
         } else {
             if(status=='Open')
-                html = '<div class="pull-right btn-xs btn-success btn-buy" data-toggle="tooltip" data-placement="left" title="Buy Now" data-tx="' + data[7] + '"><i class="fa fa-btc"></i>&nbsp;Buy&nbsp;Now</div>';
+                action = $('<div>').addClass('pull-right btn-xs btn-success btn-buy').attr({ 'data-toggle': 'tooltip', 'data-placement': 'left', title: 'Buy Now', 'data-tx': String(data[7]) }).append($('<i>').addClass('fa fa-btc')).append(document.createTextNode('\u00a0Buy\u00a0Now'));
         }
-        $('td', row).eq(6).html(html);
+        $('td', row).eq(6).empty().append(action);
     }
 };
 
@@ -229,7 +230,7 @@ $(document).ready(function(){
     // When user clicks dispenser name, launch dispenser in external window
     $('#dispensers-lists').on('click', 'a.dispenser-link', $.debounce(100,function(e){ 
         var data = String($(e.target).closest('tr').attr('data')).split(','),
-            url  = FW.EXPLORER_API + '/tx/' + data[6];
+            url  = safeExplorerUrl('tx/' + encodeURIComponent(String(data[6])));
         if(typeof nw !== 'undefined'){
             nw.Shell.openExternal(url);
         } else {

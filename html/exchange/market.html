@@ -480,7 +480,7 @@ $(document).ready(function(){
 
     // Load preferred market chart
     var chart = ls.getItem('marketChart') || 'candlestick';
-    $('#market-chart-container').load('html/exchange/charts/' + chart + '.html');
+    $('#market-chart-container').load('html/exchange/charts/' + chart + '.html', drawLoadedMarketChart);
 
     // Load Market depth chart
     $('#market-depth-container').load('html/exchange/charts/market-depth.html');
@@ -663,15 +663,19 @@ $(document).ready(function(){
             // Verify that the amount is valid (divisible/integer)
             if(typeof FW.ASSET_DIVISIBLE[asset1] !== 'boolean'){
                 errors.push('Asset divisibility is still loading. Please try again.');
-            } else if(!FW.ASSET_DIVISIBLE[asset1] && isNaN(FreeWalletDex.toProtocolQuantity(vals[id + '-amount'], false))){
-                errors.push('Your ' + id + ' amount must be an integer!');
+            } else if(isNaN(FreeWalletDex.toProtocolQuantity(vals[id + '-amount'], FW.ASSET_DIVISIBLE[asset1]))){
+                errors.push(FW.ASSET_DIVISIBLE[asset1]
+                    ? 'Your ' + id + ' amount may have at most eight decimal places!'
+                    : 'Your ' + id + ' amount must be an integer!');
                 $('#' + id + '-amount').closest('.form-group').addClass('has-error has-danger');
             }
             // Verify that the price and total are valid (divisible/integer)
             if(typeof FW.ASSET_DIVISIBLE[asset2] !== 'boolean'){
                 errors.push('Asset divisibility is still loading. Please try again.');
-            } else if(!FW.ASSET_DIVISIBLE[asset2] && isNaN(FreeWalletDex.toProtocolQuantity(vals[id + '-total'], false))){
-                errors.push('Your ' + id + ' total must be an integer!');
+            } else if(isNaN(FreeWalletDex.toProtocolQuantity(vals[id + '-total'], FW.ASSET_DIVISIBLE[asset2]))){
+                errors.push(FW.ASSET_DIVISIBLE[asset2]
+                    ? 'Your ' + id + ' total may have at most eight decimal places!'
+                    : 'Your ' + id + ' total must be an integer!');
                 $('#' + id + '-total').closest('.form-group').addClass('has-error has-danger');
             }
             // Verify that the buy total is less than the balance
@@ -696,14 +700,14 @@ $(document).ready(function(){
             }
             // Display any error message
             if(errors.length){
-                dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+                dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
             } else {
                 var get_asset   = (id=='buy') ? asset1 : asset2,
                     give_asset  = (id=='buy') ? asset2 : asset1,
                     get_amount  = (id=='buy') ? vals['buy-amount'] : vals['sell-total'],
                     give_amount = (id=='buy') ? vals['buy-total'] : vals['sell-amount'],
-                    get_format  = (FW.ASSET_DIVISIBLE[get_asset]) ? '0.00000000' : '0',
-                    give_format = (FW.ASSET_DIVISIBLE[give_asset]) ? '0.00000000' : '0';
+                    normalized_get_amount  = FreeWalletDex.normalizeAssetAmount(get_amount, FW.ASSET_DIVISIBLE[get_asset]),
+                    normalized_give_amount = FreeWalletDex.normalizeAssetAmount(give_amount, FW.ASSET_DIVISIBLE[give_asset]);
 
                 // Save data so it is easily available to the dialog box
                 FW.DIALOG_DATA = {
@@ -711,8 +715,8 @@ $(document).ready(function(){
                     type: id,
                     get_asset:   get_asset,
                     give_asset:  give_asset,
-                    get_amount:  numeral(get_amount).format(get_format),
-                    give_amount: numeral(give_amount).format(give_format),
+                    get_amount:  normalized_get_amount,
+                    give_amount: normalized_give_amount,
                 }
                 dialogOrder();
             }

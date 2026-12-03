@@ -111,19 +111,18 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             // Callback to run after broadcasting transaction
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-transfer-ownership');
-                    dialogMessage('<i class="fa fa-lg fa-exchange"></i> Transfer Successful', '<center>Your transfer has been broadcast to the network and the token owner should be updated shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API +'/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                    dialogMessage('<i class="fa fa-lg fa-exchange"></i> Transfer Successful', transactionSuccessMessage('Your transfer has been broadcast to the network and the token owner should be updated shortly.', tx));
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-exchange"></i> Confirm Transfer Ownership?',
-                msg   = getConfirmationMessage('<center>Transfer ownership of <b>' + vals.name + '</b> to ' + vals.destination + ' ?</center>', vals);
+                msg   = getConfirmationMessage('<center>Transfer ownership of <b>' + escapeHtml(vals.name) + '</b> to ' + escapeHtml(vals.destination) + ' ?</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

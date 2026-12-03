@@ -26,10 +26,10 @@ $(document).ready(function(){
         el       = $('#token-name-select');
     // Force "BTC" to be the only option for burning
     if(type=='burn'){
-        html += '<option data-content="<img src=\'' + FW.EXPLORER_API + '/icon/BTC.png\' class=\'fw-icon-20 margin-right-5\'>BTC">BTC</option>';
+        html += '<option data-content="<img src=\'' + escapeHtmlAttribute(safeExplorerUrl('icon/BTC.png')) + '\' class=\'fw-icon-20 margin-right-5\'>BTC">BTC</option>';
     } else if(type=='dispenser-buy'){
         var o = FW.DIALOG_DATA;
-        html += '<option data-content="<img src=\'' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + o.asset + '.png') + '\' class=\'fw-icon-20 margin-right-5\'>' + escapeHtmlAttribute(o.name) +'">' + escapeHtmlAttribute(o.name) + '</option>';
+        html += '<option data-content="<img src=\'' + escapeHtmlAttribute(safeExplorerUrl('icon/' + encodeURIComponent(String(o.asset)) + '.png')) + '\' class=\'fw-icon-20 margin-right-5\'>' + escapeHtmlAttribute(o.name) +'">' + escapeHtmlAttribute(o.name) + '</option>';
     } else {
         if(balances && balances.data){
             balances.data.forEach(function(item){
@@ -37,11 +37,12 @@ $(document).ready(function(){
                 if(item.asset=='BTC' && (type=='destroy'||type=='dispenser'))
                     return;
                 var asset = (item.asset_longname && item.asset_longname!='') ? item.asset_longname : item.asset;
-                html += '<option data-content="<img src=\'' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/XCP.png') + '\' data-src=\'' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + item.asset + '.png') + '\' class=\'fw-icon-20 margin-right-5 lazy-load\'>' + escapeHtmlAttribute(asset) + '">' + escapeHtmlAttribute(asset) + '</option>';
+                html += '<option data-content="<img src=\'' + escapeHtmlAttribute(safeExplorerUrl('icon/XCP.png')) + '\' data-src=\'' + escapeHtmlAttribute(safeExplorerUrl('icon/' + encodeURIComponent(String(item.asset)) + '.png')) + '\' class=\'fw-icon-20 margin-right-5 lazy-load\'>' + escapeHtmlAttribute(asset) + '">' + escapeHtmlAttribute(asset) + '</option>';
             });
         }
-
     }
+    if(html=='')
+        html = '<option value="" disabled selected>No tokens available</option>';
     el.html(html);
     el.selectpicker({ width: '100%' });
     el.selectpicker("refresh");
@@ -108,7 +109,7 @@ $(document).ready(function(){
             btc_info = getAssetPrice('BTC',true);
             xcp_info = getAssetPrice('XCP',true);
             // Handle enabling/disabling the fiat field based on if we detect some estimated BTC value
-            if(o.estimated_value.btc=='0.00000000'){
+            if(!o || !o.estimated_value || o.estimated_value.btc=='0.00000000'){
                 $('#amount-value').prop('disabled',true);
                 $('#escrow-amount-value').prop('disabled',true);
                 $('#give-amount-value').prop('disabled',true);
@@ -133,6 +134,10 @@ $(document).ready(function(){
             $('#memo').val('');
         } else {
             $('#memo').attr('disabled', false);
+            if(!val){
+                $('#amount-value, #escrow-amount-value, #give-amount-value').prop('disabled',true);
+                return;
+            }
             // Get asset info and run callback
             getAssetInfo(val, cb);
         }

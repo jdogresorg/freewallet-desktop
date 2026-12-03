@@ -58,7 +58,7 @@
 // Handle adding a market tab and content table
 function addMarket(market){
     var safe    = escapeHtmlAttribute(market),
-        tab     = '<li class="tab" data-market="' + safe +'"><a href="#' + safe + '" data-toggle="tab"><img src="' + escapeHtmlAttribute(FW.EXPLORER_API + '/icon/' + market + '.png') + '" class="fw-icon-20"></a></li>',
+        tab     = '<li class="tab" data-market="' + safe +'"><a href="#' + safe + '" data-toggle="tab"><img src="' + escapeHtmlAttribute(safeExplorerUrl('icon/' + encodeURIComponent(String(market)) + '.png')) + '" class="fw-icon-20"></a></li>',
         content = '<div class="tab-pane active" id="' + safe + '">' +
                   '    <div class="panel panel-default table-responsive">' +
                   '        <table class="datatable table table-striped cell-border table-hover table-condensed text-right" width="100%">' +
@@ -103,10 +103,10 @@ FW.MARKETS_DATATABLE_CONFIG = {
         }
     },
     columns: [
-        { className: "market-name text-left nowrap ellipsis" },
-        null,
-        null,
-        { className: "percent-change" },
+        { className: "market-name text-left nowrap ellipsis", render: dataTableTextRender },
+        { render: dataTableTextRender },
+        { render: dataTableTextRender },
+        { className: "percent-change", render: dataTableTextRender },
     ],
     // Callback called whenever the screen is table drawn
     drawCallback: function( settings ){
@@ -135,8 +135,12 @@ FW.MARKETS_DATATABLE_CONFIG = {
             asset = x[1];
         }
         $(row).attr('data-market', asset + '/' + asset2);
-        if(String(asset).substr(0,4)!='<img')
-            $('td', row).eq(0).html('<img src="' + FW.EXPLORER_API + '/icon/' + asset + '.png" class="fw-icon-20 pull-left">&nbsp;<a href="#" class="market-link">' + name + '</a>');
+        if(String(asset).substr(0,4)!='<img') {
+            var marketCell = $('td', row).eq(0).empty();
+            marketCell.append(createAssetIcon(asset, 'fw-icon-20 pull-left'));
+            marketCell.append(document.createTextNode('\u00a0'));
+            marketCell.append($('<a>').attr('href', '#').addClass('market-link').text(String(name)));
+        }
         var fmtA = '0,0.00000000',
             fmtB = '0,0.00';
         $('td', row).eq(1).text(numeral(data[1]).format(fmtA));
@@ -144,7 +148,7 @@ FW.MARKETS_DATATABLE_CONFIG = {
         // $('td', row).eq(3).text(numeral(data[3]).format(fmtA));
         // $('td', row).eq(4).text(numeral(data[4]).format(fmtA));
         var cls = (data[3].indexOf('-')==-1) ? 'green' : 'red';
-        $('td', row).eq(3).html('<span class="' + cls + '">' + numeral(data[3]).format(fmtB) + '%</span>');
+        $('td', row).eq(3).empty().append($('<span>').addClass(cls).text(numeral(data[3]).format(fmtB) + '%'));
         // $('td', row).eq(0).html('<a href="#">' + market + '</a>');
     }
 };

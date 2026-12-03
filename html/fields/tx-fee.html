@@ -26,26 +26,40 @@
 
 <script>
 lastFeePriority = null;
+networkFeeUnavailable = false;
 
 // Handle calculating the miners fee and updating the displayed amount
 function updateMinersFee(){
     var val  = $('#fee-priority').val(),
-        size = $('#tx-size').val(),
+        size = Number($('#tx-size').val()),
         el   = $('#fee-amount'),
         amt  = el.val(),
-        o    = FW.NETWORK_INFO.fee_info,
-        fee  = o.optimal; // default to high priority
-    if(val=='Low')
-        fee = o.low_priority;
-    if(val=='Medium')
-        fee = ((o.low_priority + o.optimal) / 2); // Medium fee is between high and low
+        current = FW.NETWORK_INFO && FW.NETWORK_INFO.fee_info,
+        validCurrent = current && Number.isFinite(Number(current.optimal)) && Number.isFinite(Number(current.low_priority)),
+        minimum = Number(FW.MINIMUM_TX_FEE),
+        notice = '';
+    if(!Number.isFinite(minimum) || minimum<=0)
+        minimum = 1000;
+    if(validCurrent)
+        FW.LAST_FEE_INFO = current;
+    var o = validCurrent ? current : FW.LAST_FEE_INFO,
+        validFeeInfo = o && Number.isFinite(Number(o.optimal)) && Number.isFinite(Number(o.low_priority)),
+        fee = validFeeInfo ? Number(o.optimal) : 0,
+        cost = numeral(minimum * 0.00000001).format('0.00000000');
+    if(!validCurrent)
+        notice = validFeeInfo ? 'Live fee estimates are unavailable. Using the last known rates.' : 'Fee estimates are unavailable. Using the minimum transaction fee.';
+    if(validFeeInfo && val=='Low')
+        fee = Number(o.low_priority);
+    if(validFeeInfo && val=='Medium')
+        fee = ((Number(o.low_priority) + Number(o.optimal)) / 2); // Medium fee is between high and low
     // Calculate the actual fee cost for this transaction
-    var cost = numeral(((fee / 1000) * size) * 0.00000001).format('0.00000000');
+    if(validFeeInfo && Number.isFinite(size) && size>0)
+        cost = numeral(((fee / 1000) * size) * 0.00000001).format('0.00000000');
     // Set fee to minimum if user selects Custom, otherwise leave custom fee untouched
     if(val=='Custom'){
         if(lastFeePriority!=val)
-            cost = numeral(FW.MINIMUM_TX_FEE * 0.00000001).format('0.00000000');
-        else
+            cost = numeral(minimum * 0.00000001).format('0.00000000');
+        else if(typeof amt === 'string' && amt!='')
             cost = amt
     }
     // Store last fee priority
@@ -53,26 +67,27 @@ function updateMinersFee(){
     el.val(cost);
     el.change();
     // Display the current size/fee used to calculate the current fee
-    displayMinersFeeInfo();
+    displayMinersFeeInfo(notice);
 }
 
 // Handle displaying the current size/fee used to calculate the current miners fee
-function displayMinersFeeInfo(){
-    var html = '',
-        size = $('#tx-size').val(),
-        fee  = $('#fee-amount').val(),
-        rate = numeral((fee * 100000000) / size).format('0,0.0');
-    // Display the Transaction Size
-    html += '<div class="input-group pull-left" id="fee-size-wrapper" style="width:120px;">' +
-                '<div class="input-group-addon" id="">Size</div>' +
-                '<input type="text" class="form-control" name="fee-size"  id="fee-size" placeholder="100" readonly value="' + size + '">' +
-            '</div>';
-    // Display the Transaction Fee
-    html += '<div class="input-group pull-left" id="fee-sats-wrapper" style="width:130px;margin-left: 15px">' +
-                '<input type="text" class="form-control" name="fee-sats"  id="fee-sats" placeholder="100" readonly value="' + rate + '">' +
-                '<div class="input-group-addon" id="">sat/vB</div>' +
-            '</div>';
-    $('#transaction-status').removeClass('red green').html(html);
+function displayMinersFeeInfo(notice){
+    var size = Number($('#tx-size').val()),
+        fee  = Number($('#fee-amount').val());
+    if(!Number.isFinite(size) || size<=0)
+        size = 0;
+    if(!Number.isFinite(fee))
+        fee = 0;
+    var rate = size ? numeral((fee * 100000000) / size).format('0,0.0') : '';
+    var sizeGroup = $('<div>').addClass('input-group pull-left').attr('id', 'fee-size-wrapper').css('width', '120px')
+            .append($('<div>').addClass('input-group-addon').text('Size'))
+            .append($('<input>').attr({ type: 'text', name: 'fee-size', id: 'fee-size', placeholder: '100', readonly: true }).addClass('form-control').val(size)),
+        rateGroup = $('<div>').addClass('input-group pull-left').attr('id', 'fee-sats-wrapper').css({ width: '130px', marginLeft: '15px' })
+            .append($('<input>').attr({ type: 'text', name: 'fee-sats', id: 'fee-sats', placeholder: '100', readonly: true }).addClass('form-control').val(rate))
+            .append($('<div>').addClass('input-group-addon').text('sat/vB'));
+    var status = $('#transaction-status').removeClass('red green').empty().append(sizeGroup).append(rateGroup);
+    if(notice)
+        status.append($('<div>').addClass('text-warning fee-estimate-notice').text(notice));
 }
 
 
@@ -84,7 +99,13 @@ $(document).ready(function(){
 
     // Function to calculate and set miners fee fiat value based on miners fee amount
     var updateTxFeeValue = function(amt){
-        var val = numeral(amt).value() * btc_info.price_usd;
+        var amount = Number(String(amt || '').replace(/,/g, '')),
+            price = btc_info && Number(btc_info.price_usd);
+        if(!Number.isFinite(amount) || !Number.isFinite(price)){
+            $('#fee-value').val('');
+            return;
+        }
+        var val = amount * price;
         $('#fee-value').val(numeral(val).format('0,0.00'));
     }
 

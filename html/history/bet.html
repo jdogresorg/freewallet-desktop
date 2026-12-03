@@ -111,30 +111,30 @@
     $(document).ready(function(){
         
         // Update 'more info' link to point to transaction url
-        $('#history-info-more').attr('href', FW.EXPLORER_API + '/tx/' + tx);
+        $('#history-info-more').attr('href', safeExplorerUrl('tx/' + encodeURIComponent(String(tx))));
 
         // Handle requesting block information
         $.getJSON(FW.EXPLORER_API + '/api/tx/' + tx, function( o ){
             if(!o.error){
-                $('#source').html(o.source);
-                $('#feed-address').html(o.feed_address );
-                $('#tx-hash').html(o.tx_hash);
+                $('#source').text(o.source);
+                $('#feed-address').text(o.feed_address );
+                $('#tx-hash').text(o.tx_hash);
                 $('#fee').text(o.fee + ' ('+ numeral(o.fee * 100).format('0,0.00')+ '%)');
                 $('#status').text(o.status);
                 $('#bet-type').text(bet_types[o.bet_type]);
                 $('#target-value').text(o.target_value);
                 $('#leverage').text(o.leverage);
                 $('#expiration').text(numeral(o.expiration).format('0,0'));
-                $('#expire-index').html(numeral(o.expire_index).format('0,0'));
-                $('#deadline').html('<span data-livestamp='  + o.deadline + ' class="nowrap"></span>');
+                $('#expire-index').text(numeral(o.expire_index).format('0,0'));
+                $('#deadline').empty().append(createLivestamp(o.deadline));
                 var link = '&nbsp;XCP';
-                $('#wager-quantity').html(o.wager_quantity + link);
-                $('#wager-remaining').html(o.wager_remaining + link);
-                $('#counterwager-quantity').html(o.counterwager_quantity + link);
-                $('#counterwager-remaining').html(o.counterwager_remaining + link);
-                $('#timestamp').html('<span data-livestamp='  + o.timestamp + ' class="nowrap"></span>');
+                $('#wager-quantity').text(o.wager_quantity).append(link);
+                $('#wager-remaining').text(o.wager_remaining).append(link);
+                $('#counterwager-quantity').text(o.counterwager_quantity).append(link);
+                $('#counterwager-remaining').text(o.counterwager_remaining).append(link);
+                $('#timestamp').empty().append(createLivestamp(o.timestamp));
                 if(o.tx_index){
-                    $('#block').html(numeral(o.block_index).format('0,0'));
+                    $('#block').text(numeral(o.block_index).format('0,0'));
                     $('#tx-index').text(numeral(o.tx_index).format('0,0'));
                 } else {
                     $('#block').text('-');

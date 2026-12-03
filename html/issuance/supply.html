@@ -118,14 +118,13 @@ $(document).ready(function(){
         console.log('FW.ASSET_INFO=',FW.ASSET_INFO);
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             // Callback to run after broadcasting transaction
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-issue-supply');
-                    dialogMessage('<i class="fa fa-lg fa-bank"></i> Issue Supply Successful', '<center>Your issuance has been broadcast to the network and your additional supply should be available shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API +'/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                    dialogMessage('<i class="fa fa-lg fa-bank"></i> Issue Supply Successful', transactionSuccessMessage('Your issuance has been broadcast to the network and your additional supply should be available shortly.', tx));
                 }
             }
             // Confirm the action with the user
@@ -133,7 +132,7 @@ $(document).ready(function(){
                 fmt = (FW.ASSET_INFO.divisible) ? '0,0.00000000' : '0,0',
                 description = (typeof FW.ASSET_INFO.description === 'undefined') ? '' : FW.ASSET_INFO.description,
                 escapedDescription = $('<div>').text(description).html(),
-                msg = getConfirmationMessage('<center>Issue <b>' + numeral(vals.amount).format(fmt) + ' ' + vals.name + '</b>?<br/><br/>Preserve description:<br/><code>' + escapedDescription + '</code></center>', vals);
+                msg = getConfirmationMessage('<center>Issue <b>' + numeral(vals.amount).format(fmt) + ' ' + escapeHtml(vals.name) + '</b>?<br/><br/>Preserve description:<br/><code>' + escapedDescription + '</code></center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

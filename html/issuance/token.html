@@ -43,12 +43,30 @@
 
 
 <script>
+function generateNumericAssetName(){
+    var minimum = 95428956661682177n,
+        words   = new Uint32Array(2),
+        value;
+    do {
+        crypto.getRandomValues(words);
+        value = (BigInt(words[0]) << 32n) | BigInt(words[1]);
+    } while(value < minimum);
+    return 'A' + value.toString();
+}
+
+function isValidNumericAssetName(name){
+    if(!/^A\d+$/.test(name))
+        return false;
+    var value = BigInt(name.substr(1));
+    return value >= 95428956661682177n && value <= 18446744073709551615n;
+}
+
 // Handle generating a transaction using current data and passing it to a callback function
 function generateTransaction(callback=null, broadcast=false){
     var vals      = array2Object($('#create-token-form').serializeArray()),
         network   = (FW.WALLET_NETWORK==2) ? 'testnet' : 'mainnet',
         amt_sat   = getSatoshis(vals.amount),
-        asset     = (vals.name!='') ? vals.name : 'A' + Math.floor(Math.random() * 9999999999999999999);
+        asset     = vals.name;
         fee_sat   = getSatoshis(vals['fee-amount']),
         divisible = (vals.divisible=='Yes') ? true : false,
         command   = (broadcast) ? 'cpIssuance' : 'createIssuance';
@@ -106,7 +124,7 @@ $(document).ready(function(){
     $('#token-type').change(function(e){
         var val = $(this).val();
         if(val=='Numeric'){
-            $('#token-name').val('A' + Math.floor(Math.random() * 9999999999999999999));
+            $('#token-name').val(generateNumericAssetName());
         } else {
             // Clear out asset name if it starts with A
             if($('#token-name').val().substr(0,1)=='A')
@@ -133,8 +151,10 @@ $(document).ready(function(){
 
     // Handle validating token name on 'Create Token' form
     $('#token-name').change(function(e){
-        var type = $('#token-type').val();
-            val = $(this).val();
+        var type   = $('#token-type').val(),
+            val    = $(this).val(),
+            name   = val,
+            parent = '';
         if(type=='Named')
             name = val.toUpperCase();
         if(type=='Numeric' && val.toUpperCase().substr(0,1)!='A')
@@ -156,13 +176,13 @@ $(document).ready(function(){
                         $.getJSON( FW.EXPLORER_API + '/api/asset/' + parent, function(data){
                             // Parent asset does not exist yet, notify user they must first register named asset before child
                             if(data.error){
-                                dialogMessage('Notice', '<center>Before you can create <b><i>' + name + '</i></b>, you must first create the parent token <b><i>' + parent +'</i></b></center>', true);
+                                dialogMessage('Notice', '<center>Before you can create <b><i>' + escapeHtml(name) + '</i></b>, you must first create the parent token <b><i>' + escapeHtml(parent) +'</i></b></center>', true);
                             } else {
                                 // Parent asset is owned by another address
                                 if(data.owner!=FW.WALLET_ADDRESS){
-                                    dialogMessage('Notice', '<center><p>The name <b><i>' + parent + '</i></b> is already registered to address ' + data.owner + '</p>' +
-                                                  '<p>You may still purchase <b><i>' + name + '</b></i> from the current owner if they have listed it for sale.</p>' + 
-                                                  '<a href="https://coindaddy.io/search?network=xcp&q=' + name + '" class="btn btn-success" target="_blank"><i class="fa fw-coindaddy pull-left" style="top:0px"></i> Check if this token is listed for sale on CoinDaddy</a></center>', true);
+                                    dialogMessage('Notice', '<center><p>The name <b><i>' + escapeHtml(parent) + '</i></b> is already registered to address ' + escapeHtml(data.owner) + '</p>' +
+                                                  '<p>You may still purchase <b><i>' + escapeHtml(name) + '</b></i> from the current owner if they have listed it for sale.</p>' +
+                                                  '<a href="https://coindaddy.io/search?network=xcp&amp;q=' + encodeURIComponent(String(name)) + '" class="btn btn-success" target="_blank" rel="noopener noreferrer"><i class="fa fw-coindaddy pull-left" style="top:0px"></i> Check if this token is listed for sale on CoinDaddy</a></center>', true);
                                 }
                             }
                         });
@@ -180,12 +200,12 @@ $(document).ready(function(){
                         });
                         if(found){
                             // Notify user that they need to switch 
-                            dialogMessage('Notice', '<center>The name <b><i>' + name + '</i></b> is already registered to another address in your wallet ' + o.owner + '</center>', true);
+                            dialogMessage('Notice', '<center>The name <b><i>' + escapeHtml(name) + '</i></b> is already registered to another address in your wallet ' + escapeHtml(o.owner) + '</center>', true);
                         } else {
                                 // Notify user asset is registered to another address
-                                dialogMessage('Notice', '<center><p>The name <b><i>' + name + '</i></b> is already registered to address ' + o.owner + '</p>' +
+                                dialogMessage('Notice', '<center><p>The name <b><i>' + escapeHtml(name) + '</i></b> is already registered to address ' + escapeHtml(o.owner) + '</p>' +
                                               '<p>You may still purchase this token from the current owner if they have listed it for sale.</p>' + 
-                                              '<a href="https://coindaddy.io/search?network=xcp&q=' + name + '" class="btn btn-success" target="_blank"><i class="fa fw-coindaddy pull-left" style="top:0px"></i> Check if ' + name + ' is for sale on CoinDaddy</a></center>', true);
+                                              '<a href="https://coindaddy.io/search?network=xcp&amp;q=' + encodeURIComponent(String(name)) + '" class="btn btn-success" target="_blank" rel="noopener noreferrer"><i class="fa fw-coindaddy pull-left" style="top:0px"></i> Check if ' + escapeHtml(name) + ' is for sale on CoinDaddy</a></center>', true);
                         }
                     } 
                 }
@@ -209,12 +229,8 @@ $(document).ready(function(){
             errors.push('You must enter a name for your token!');
         // Handle validating numeric assets
         if(type=='Numeric'){
-            // Verify length
-            if(vals.name.length<18 || vals.name.length>21)
-                errors.push('Token name must be between 18 and 21 characters!');
-            // Verify asset starts with A and rest is numeric
-            if(vals.name.substr(0,1)!='A'||isNaN(vals.name.substr(1)))
-                errors.push('Token name must begin with the letter A followed by up to 20 <b><i>numeric</i></b> characters!');
+            if(!isValidNumericAssetName(vals.name))
+                errors.push('Numeric token name must be A followed by an integer from 95428956661682177 through 18446744073709551615!');
         // Handle validating named assets
         } else if(type=='Named'){
             // Verify length
@@ -222,7 +238,7 @@ $(document).ready(function(){
                 errors.push('Token name must be between 4 and 12 characters!');
             // Verify only contains A-Z
             if(!/^[A-Z]+$/i.test(vals.name))
-                errors.push('Token name must only contain <b><i>upper-case alphabetical</i></b> characters!');
+                errors.push('Token name must only contain upper-case alphabetical characters!');
             // Error on asset starting with A
             if(vals.name.substr(0,1)=='A')
                 errors.push('Token name can not begin with the letter A!');
@@ -239,7 +255,7 @@ $(document).ready(function(){
                     errors.push('Parent token name must be between 4 and 12 characters!');
                 // Verify only contains A-Z
                 if(!/^[A-Z]+$/.test(parts[0]))
-                    errors.push('Parent token name must only contain <b><i>upper-case alphabetical</i></b> characters!');
+                    errors.push('Parent token name must only contain upper-case alphabetical characters!');
                 // Error on parent asset starting with A
                 if(parts[0].substr(0,1)=='A')
                     errors.push('Parent token name can not begin with the letter A!');
@@ -280,20 +296,19 @@ $(document).ready(function(){
         }
         // Display any error message
         if(errors.length){
-            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errors.join('<br/>') );
+            dialogMessage('<i class="fa fa-lg fa-fw fa-exclamation-circle"></i> Error(s)', errorListMessage(errors) );
         } else {
             // Callback to run after broadcasting transaction
             var doneCb = function(tx){
                 if(tx){
                     dialogClose('dialog-create-token');
-                    dialogMessage('<i class="fa fa-lg fa-plus-circle"></i> Token Creation Successful', '<center>Your issuance has been broadcast to the network and your token should be created shortly.' +
-                                  '<br/><br/><a class="btn btn-success" href="' + FW.EXPLORER_API +'/tx/' + tx + '" target="_blank">View Transaction</a></center>');
+                    dialogMessage('<i class="fa fa-lg fa-plus-circle"></i> Token Creation Successful', transactionSuccessMessage('Your issuance has been broadcast to the network and your token should be created shortly.', tx));
                 }
             }
             // Confirm the action with the user
             var title = '<i class="fa fa-lg fa-fw fa-question-circle"></i> Confirm  Issuance?',
                 fmt   = (vals.divisible=='Yes') ? '0,0.00000000' : '0,0',
-                msg   = getConfirmationMessage('<center>Issue a token named <b>' + vals.name + '</b> with a inital supply of ' + numeral(vals.amount).format(fmt) + '?</center>', vals);
+                msg   = getConfirmationMessage('<center>Issue a token named <b>' + escapeHtml(vals.name) + '</b> with a inital supply of ' + numeral(vals.amount).format(fmt) + '?</center>', vals);
             dialogConfirm(title, msg, false, true, function(){ generateTransaction(doneCb, true); });
         }
     });

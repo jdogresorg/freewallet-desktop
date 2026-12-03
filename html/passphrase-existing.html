@@ -59,7 +59,7 @@ $(document).ready(function(){
             err='Invalid Passphrase';
         }
         if(err){
-            dialogMessage(null, err, true);
+            dialogMessage(null, textMessage(err), true);
         } else {
             resetWallet();
             createWallet(passphrase, isBip39);
