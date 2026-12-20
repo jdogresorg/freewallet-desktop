@@ -34,7 +34,7 @@ function generateTransaction(callback=null, broadcast=false){
         command   = (broadcast) ? 'cpIssuance' : 'createIssuance';
     // Only make call to API to generate transaction if we have required fields
     if(asset){
-        eval(command)(network, vals.source, asset, 0, divisible, { lock: true, value: description }, null, fee_sat, false, callback);
+        window[command](network, vals.source, asset, 0, divisible, { lock: true, value: description }, null, fee_sat, false, callback);
     } else {
         if(callback)
             callback();
