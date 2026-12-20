@@ -6515,9 +6515,9 @@ function getDonationList(network){
 
 // Function to remove html from string
 function stripHtml(html){
-    var tmp = document.createElement("DIV");
-    tmp.innerHTML = html;
-    return tmp.textContent || tmp.innerText || "";
+    // DOMParser builds an inert document: no image is fetched and no handler runs while the markup is parsed
+    var doc = new DOMParser().parseFromString(String(html), 'text/html');
+    return doc.body.textContent || "";
 }
 
 // Function to handle converting any JSON to use the CIP25 standard
