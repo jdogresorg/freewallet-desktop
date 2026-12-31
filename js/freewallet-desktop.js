@@ -3694,7 +3694,7 @@ function signTransaction(network, source, destination, unsignedTx, callback){
                 netName = (net=='testnet') ? 'testnet' : 'bitcoin', // bitcoinjs
                 network = bitcoinjs.networks[netName],
                 txb     = new bitcoinjs.TransactionBuilder(network),
-                keypair = bitcoinjs.ECPair.fromWIF(cwKey.getWIF(), network);
+                keypair = FWSigner.keyPair(cwKey.getWIF(), netName);
             // Callback to modify transaction after we get a list of UTXOs back
             var utxoCb = function(data){
                 var utxoMap = {};
@@ -4013,7 +4013,7 @@ function signP2SHTransaction(network, source, destination, unsignedTx, callback)
         callback   = (typeof callback === 'function') ? callback : false,
         privKey    = getPrivateKey(net, source),
         cwKey      = new CWPrivateKey(privKey),
-        keyPair    = bitcoinjs.ECPair.fromWIF(cwKey.getWIF(), network),
+        keyPair    = FWSigner.keyPair(cwKey.getWIF(), netName),
         dataTx     = bitcoinjs.Transaction.fromHex(unsignedTx), // The unsigned second part of the 2 part P2SH transactions
         sigType    = bitcoinjs.Transaction.SIGHASH_ALL;         // This shouldn't be changed unless you REALLY know what you're doing
     // Loop through all inputs and sign
