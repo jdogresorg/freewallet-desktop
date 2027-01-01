@@ -2,8 +2,8 @@
  * FreeWallet Taproot (P2TR) helpers.
  *
  * Uses only the `bitcoinjs6` global (js/bitcoinjs6.min.js, built from vendor-src/).
- * The older `bitcoinjs` (v4) and bitcore bundles, and every p2pkh, p2wpkh and P2SH
- * signing path in freewallet-desktop.js, are left untouched.
+ * The p2pkh, p2wpkh and P2SH signing paths in freewallet-desktop.js still build their
+ * transactions with the older `bitcoinjs` (v4) and bitcore bundles (see util.signer.js).
  *
  * Address scheme: BIP86-style single key. The internal key is the wallet's key at
  * m/0'/0/i (the same key FreeWallet already uses for its 1... and bc1q... addresses,
